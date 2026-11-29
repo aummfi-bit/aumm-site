@@ -150,6 +150,7 @@ Immutable from block 0, cannot be changed by any means.
 - `EMA_ALPHA_NUMERATOR = 2`, `EMA_ALPHA_DENOMINATOR = 61` (so `alpha = 2/61 ≈ 0.0328`)
 - `TWAP_WINDOW_BLOCKS = 720` (2.4 hours at 12-second blocks — intra-day TWAP used to sample TVL at each daily EMA update, prevents block-timing manipulation)
 - Sampling cadence: once per `BLOCKS_PER_DAY`; each sample is the 720-block TWAP ending at the sample boundary. See [F-4](11_formulas.md).
+- Rise cap: each EMA update folds the window's TVL at no more than `EMA_RISE_CAP_MULTIPLE = 10` times the greater of the EMA and `EMA_RISE_CAP_FLOOR = 10,000 svZCHF`; the first window counts at most 100,000 svZCHF. See [F-4](11_formulas.md).
 
 ### Fee routing
 
