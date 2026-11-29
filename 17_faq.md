@@ -130,7 +130,7 @@ A fee proposal changes a swap fee rate within its immutable band, Miliarium and 
 
 A composition challenge deprecates a Miliarium pool slot and replaces it with an already-deployed candidate pool of the same sector, risk profile, and template role. The proposal must reference the candidate's contract address (specified-pool model). Deposit: 1,000 svZCHF or 1,250 sUSDS. Threshold: 2/3 supermajority, 20% quorum. The slot persists, the pool at the slot can change.
 
-Every deposit is one-sided into Bodensee, non-refundable, denominated in svZCHF or sUSDS (1:1.25 ratio, proposer's choice). Below 20% quorum, the proposal auto-rejects. Governance power requires AuMT staked in a pool that confers weight (an active gauge, plus a gated TVL EMA of at least 10,000 svZCHF for any pool outside the Miliarium), staked continuously until the first epoch boundary at least 14 days after the stake, with a 6-month linear on-ramp to full weight, and any unstake at any time, even 1%, resets that position to zero.
+Every deposit is one-sided into Bodensee, non-refundable, denominated in svZCHF or sUSDS (1:1.25 ratio, proposer's choice). Below 20% quorum, the proposal auto-rejects. Governance power requires AuMT staked in a pool that confers weight (an active gauge, plus a gated TVL EMA at or above the weight floor, at least 10,000 svZCHF and scaled with the slot roster (F-9), for any pool outside the Miliarium), staked continuously until the first epoch boundary at least 14 days after the stake, with a 6-month linear on-ramp to full weight, and any unstake at any time, even 1%, resets that position to zero.
 
 Governance cannot alter the emission schedule, halving math, CCB engine parameters, fee distribution split, Bodensee composition, dampening exponents, eligibility criteria, or any other immutable parameter.
 
@@ -150,7 +150,7 @@ What is NOT permissionless. The 28 Miliarium Aureum slots are locked at launch a
 
 ### Why fourth root, then cube root?
 
-Each pool that confers weight — an active gauge, and for a pool outside the Miliarium a gated TVL EMA of at least 10,000 svZCHF — has weight `(pool_staked_EMA)^(1/4)` in Era 0, transitioning permanently to `^(1/3)` at the first halving block; holders divide their pool's weight pro-rata by their share of its qualified staked LP, scaled by time-in-pool — so splitting a position across wallets changes nothing. Era 0 is when the protocol is still small enough that one whale LP could take most governance power from TVL share alone. The fourth root softens that. By year 4, natural TVL growth has done most of the work. The cube root matches lower capture risk in a larger ecosystem. The transition fires at one block: immutable, no vote.
+Each pool that confers weight — an active gauge, and for a pool outside the Miliarium a gated TVL EMA at or above the weight floor, at least 10,000 svZCHF and scaled with the slot roster (F-9) — has weight `(pool_staked_EMA)^(1/4)` in Era 0, transitioning permanently to `^(1/3)` at the first halving block; holders divide their pool's weight pro-rata by their share of its qualified staked LP, scaled by time-in-pool — so splitting a position across wallets changes nothing. Era 0 is when the protocol is still small enough that one whale LP could take most governance power from TVL share alone. The fourth root softens that. By year 4, natural TVL growth has done most of the work. The cube root matches lower capture risk in a larger ecosystem. The transition fires at one block: immutable, no vote.
 
 ### Are there really no admin keys?
 
