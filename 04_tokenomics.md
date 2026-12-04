@@ -52,7 +52,7 @@ Emissions stream continuously per Ethereum block (~12 seconds). Each block, AuMM
 lp_reward_per_block = emission_per_block × (LP_value_in_pool × pool_weight) / total_weighted_LP_value
 ```
 
-Where `emission_per_block` is the current era's block emission rate (see table above), `LP_value_in_pool` is the USD value of the LP's staked AuMT position, `pool_weight` is the CCB-derived weight for that pool (updated at bi-weekly cycle boundaries), and `total_weighted_LP_value` is the sum across all eligible pools.
+Where `emission_per_block` is the current era's block emission rate (see table above), `LP_value_in_pool` is the ZCHF value of the LP's staked AuMT position, `pool_weight` is the CCB-derived weight for that pool (updated at bi-weekly cycle boundaries), and `total_weighted_LP_value` is the sum across all eligible pools.
 
 Stake — start accruing. Unstake — stop accruing. No snapshots, no pro-rata, no epoch-boundary gaming. An LP earns exactly what they earned up to the block they unstake. At the halving block, the emission rate drops 50%.
 
@@ -140,7 +140,7 @@ Fourth root (Era 0) then cube root (Era 1) dampens whale dominance — maximum c
 
 AuMM is **100% liquid**. No locking, no staking, no ve-mechanism, no wrapper. You hold it, you can sell it.
 
-**AuMM carries zero governance power.** It does not vote on emissions, fee parameters, or any protocol decision. All governance — including emission direction — is AuMT-weighted (staked LP positions in pools that confer weight). AuMM is a pure reward and value-capture token: earned by LPs, backed by protocol revenue.
+**AuMM carries zero governance power.** It does not vote on emissions, fee parameters, or any protocol decision. All governance is AuMT-weighted (staked LP positions in pools that confer weight), and emission direction is no part of it: no one votes over emissions ([Constitution §xxvii](10_constitution.md)). AuMM is a pure reward and value-capture token: earned by LPs, backed by protocol revenue.
 
 AuMM accrues value through **der Bodensee Pool** — the protocol's fee sink and revenue destination. **Protocol-captured** revenue (the **protocol share** of swap fees from **other** gauged pools — see §x — plus ERC-4626 yield fees) enters as **one-sided stablecoin (sUSDS/svZCHF) inflows**, deepening the stablecoin side when fees arrive. **Swap fees on trades inside der Bodensee Pool** accrue to der Bodensee LPs in full (see §x). The pool holds **fixed weights — 40% AuMM / 30% sUSDS / 30% svZCHF, immutable from block 0**. The protocol adds AuMM to the pool only through the decaying F-0 bootstrap, which accrues nothing after the end of Month 10 and is delivered in flushes until any backlog drains; der Bodensee's founding liquidity, liquidity providers and trades also move AuMM in and out, while stablecoin depth grows with protocol fees. When the stablecoin side grows relative to the AuMM side, weighted-pool math updates the implied AuMM↔stablecoin exchange rate. No buyback. No burn. No market purchases. Value backed by real revenue.
 
@@ -166,7 +166,7 @@ No treasury. All **protocol-captured** revenue flows to **der Bodensee Pool** as
 
 ### The Day-one Fee Architecture
 
-ERC-4626 pools can generate yield fee revenue from the first block when yield-bearing deposits exist — not dependent on routing, aggregator integration, or TVL growth. Architectural. Every dollar of yield-bearing tokens in any pool generates protocol revenue automatically. **Protocol-captured** fees (yield skim + **protocol share** of swap fees on other gauged pools) are taken from block 0 and flow into der Bodensee Pool as one-sided stablecoin inflows from its initialization, waiting on the fee-routing hook before it; **swap fees on trades inside der Bodensee** stay **in pool** for der Bodensee LPs in full.
+ERC-4626 pools can generate yield fee revenue from the first block when yield-bearing deposits exist — not dependent on routing, aggregator integration, or TVL growth. Architectural. Every dollar of yield-bearing tokens a pool registers with a rate provider, paying yield fees, generates protocol revenue automatically; one it registers with none, as a plain token, pays no skim (§ix). **Protocol-captured** fees (yield skim + **protocol share** of swap fees on other gauged pools) are taken from block 0 and flow into der Bodensee Pool as one-sided stablecoin inflows from its initialization, waiting on the fee-routing hook before it; **swap fees on trades inside der Bodensee** stay **in pool** for der Bodensee LPs in full.
 
 ## x-a. der Bodensee Pool
 

@@ -148,7 +148,7 @@ Score(pool_i) = TVL_EMA60(pool_i) × CCB_mult(pool_i)
 
 **Purpose:** Normalize scores into fractional shares summing to 100%, then distribute remaining emission accordingly.
 
-**Effect:** The entire post-Incendiary emission is distributed in proportion to scores. No emissions left unallocated. Score rises → share grows; score falls → share shrinks. Automatic, every block.
+**Effect:** The entire post-Incendiary emission is distributed in proportion to scores. A scored pool with no staked LP strands its share, credited to no LP and never minted. Score rises → share grows; score falls → share shrinks. Automatic, every block.
 
 ```
 CCB_share_i = Score(pool_i) / Σ(Score(all eligible pools))
@@ -193,7 +193,7 @@ Total_emission(pool_i) = CCB_share(pool_i) + Incendiary_claim(pool_i)
 
 **Purpose:** Adjust each Miliarium pool's emission multiplier every bi-weekly cycle — deterministic, oracle-free, replacing human governance over emission weights.
 
-**Effect:** Pools growing too fast relative to the protocol or constellation average are taxed (multiplier nudged down); pools shrinking are subsidized (nudged up). Anticyclical behavior within the 28, no human intervention.
+**Effect:** Pools whose TVL EMA stands above the Miliarium average are taxed (multiplier nudged down) and pools below it subsidized (nudged up), whether they are growing or shrinking, while rising protocol TVL nudges every multiplier down and falling TVL nudges it up. Anticyclical behavior within the 28, no human intervention.
 
 ```
 M_i(t) = clamp( M_i(t-1) + delta_global + delta_intra_i,  0.75,  1.25 )
@@ -202,7 +202,7 @@ M_i(t) = clamp( M_i(t-1) + delta_global + delta_intra_i,  0.75,  1.25 )
 Where:
 - **M_i(t-1)** = pool i's multiplier from the prior cycle, initialized at 1.00
 - **delta_global** = protocol-wide step from the direction of total protocol TVL EMA — rising TVL applies downward pressure; falling TVL applies upward pressure
-- **delta_intra_i** = pool-specific step from pool i's TVL EMA relative to the Miliarium average — pools growing faster than average are nudged down; pools shrinking relative to average are nudged up
+- **delta_intra_i** = pool-specific step from pool i's TVL EMA relative to the Miliarium average — pools whose TVL EMA stands above the average are nudged down and pools below it nudged up, a test of level and not of growth
 - **clamp** = hard floor and ceiling; the multiplier can never leave this band
 - **dead zone** = if the TVL ratio is within the dead zone of neutral, no step is applied — prevents noise from triggering constant micro-adjustments
 
@@ -225,7 +225,7 @@ Era 1+ (years 4+):    pool_power = (pool_staked_EMA) ^ (1/3)
 holder_power  = pool_power × Σ_c (LP_c × time_factor_c) / pool_qualified_LP
 
 time_factor_c = 0                                         while block < qualify_c (the qualification boundary)
-              = (block − average_c) / on_ramp             thereafter, until epoch c begins (on_ramp = 6 months)
+              = (block − average_c) / on_ramp             thereafter, until epoch c begins (on_ramp = 180 days)
               = 1                                         from the first block of epoch c
 ```
 
@@ -241,7 +241,7 @@ time_factor_c = 0                                         while block < qualify_
 
 ```
 efficiency_ratio(pool_i) = (swap_fee_revenue_i + yield_fee_revenue_i)   // svZCHF, each fee priced on the latest completed window
-                         / emissions_received_i                        // svZCHF, the AuMM priced on the latest completed window
+                         / emissions_received_i                        // svZCHF, the AuMM priced on the latest completed window; score emissions only, no Incendiary boost
 // 3-epoch (6-week) moving average
 
 // ranked pool = gauged AND matured EMA ≥ 10,000 svZCHF AND not Disqualified
@@ -253,14 +253,14 @@ sort ranked pools descending by efficiency_ratio
 
 favored_cohort = pools with rank in [1, ceil(0.15 × N)]      // top 15%, informational
 
-cap(pool_i) = 0.1% of total protocol emissions   if rank_i is in the bottom 5%
+cap(pool_i) = 0.1% of post-Incendiary emission   if rank_i is in the bottom 5%
             = 0.5%                                if rank_i is in the bottom 10–5%
             = 1%                                  if rank_i is in the bottom 15–10%
             = none                                otherwise
 // a pool with a zero efficiency_ratio takes the 0.1% cap, unless the highest ratio
 // is zero: that epoch then writes no caps and every pool keeps its previous cap
 
-excess from every capped pool flows to the uncapped pools
+excess from every capped pool flows to the other pools, a capped pool under its cap up to that cap,
 pro-rata by CCB share.
 ```
 
@@ -293,7 +293,7 @@ weight_svZCHF = 0.30        // 30%
 
 **AuMM inflows.** The protocol deposits AuMM into der Bodensee only through the F-0 bootstrap — accruing per block through Month 10, then **permanently zero**, and delivered in flushes until any backlog drains. Its founding liquidity, supplied by the Stage B multisig, which keeps the founding BPT, and liquidity providers' deposits, with BPT in return, also bring AuMM. No other mechanism mints AuMM into this pool.
 
-**Stablecoin inflows.** **100%** of the **protocol share** of swap fees on all non–der Bodensee gauged pools (**100%** of the Vault-assigned protocol fee — **`protocolSwapFeePercentage = 99.9999e16`**, i.e. **99.9999%** of charged swap fee volume; see [Constitution §xxix — Fee routing](10_constitution.md)) plus **100%** of the ERC-4626 yield fee (10% skim on all yield-bearing tokens held in **non–der Bodensee gauged pools**) enter as **one-sided stablecoin deposits** (routed as the pool's rail, svZCHF where the pool holds it, otherwise sUSDS where the pool holds it, per Constitution §xxix), continuously deepening the reserve side. **LP residuals** on swap fees stay with originating-pool LPs. Governance deposits and Incendiary Boost deposits also enter one-sided, in svZCHF or sUSDS, governance deposits whole and Incendiary deposits in bounded releases.
+**Stablecoin inflows.** **100%** of the **protocol share** of swap fees on all non–der Bodensee gauged pools (**100%** of the Vault-assigned protocol fee — **`protocolSwapFeePercentage = 99.9999e16`**, i.e. **99.9999%** of charged swap fee volume; see [Constitution §xxix — Fee routing](10_constitution.md)) plus **100%** of the ERC-4626 yield fee (10% skim on every yield-bearing token **non–der Bodensee gauged pools** register with a rate provider, one registered with none paying no skim) enter as **one-sided stablecoin deposits** (routed as the pool's rail, svZCHF where the pool holds it, otherwise sUSDS where the pool holds it, per Constitution §xxix), continuously deepening the reserve side. **LP residuals** on swap fees stay with originating-pool LPs. Governance deposits and Incendiary Boost deposits also enter one-sided, in svZCHF or sUSDS, governance deposits whole and Incendiary deposits in bounded releases.
 
 **Der Bodensee is excluded from the yield skim.** Its own ERC-4626 holdings (svZCHF + sUSDS, 60% of pool TVL) accrue yield continuously via the Rate Provider mechanism, and that yield stays inside the pool — it accrues to Bodensee LPs via their BPT share and changes rate-scaled balances (and thus AuMM’s implied spot) via weighted-pool math. Skimming Bodensee's yield and depositing it back into Bodensee would be a circular no-op. The skim mechanism extracts yield from *other* pools only; Bodensee is the **destination** of the skim, not a source. See [Tokenomics §x-a](04_tokenomics.md) for the full self-yield mechanism.
 
@@ -322,7 +322,7 @@ The two CHF terms convert at **svZCHF's own ERC-4626 rate**, CHF read as ZCHF an
 The BTC/CHF rate is the **mean** of the prices of the two `BTC_WRAPPERS` tokens, WBTC and cbBTC, fixed at deployment (see Constitution §xxix). Each is priced on the **latest completed day window**, the 720-block TWAP ending at a day boundary, by its weighted balance ratio against svZCHF's rate-scaled balance, its ZCHF value, across the constellation's venues — the Miliarium pools — directly or through one hop token, so the price is read in ZCHF. A wrapper with no price on that window is left out of the mean; with neither priced, term (1) is zero and the larger of (2) and (3) stands. A Miliarium pool holding a wrapper, such as one a composition challenge seats, joins the price from the first completed day window after its balances are recorded, with no contract change; a pool outside the constellation never prices it, and no governance action changes the set. A composition challenge whose seat would leave a wrapper with no Miliarium venue must declare that loss, and once it executes that wrapper drops out of the mean ([Constitution §xxvii](10_constitution.md)).
 
 **Why a day window, and what backstops it:**
-- A window cannot be moved inside the challenge's own block: shifting it means holding a skewed BTC price against arbitrage through the 720 blocks (~2.4 hours) before a day boundary, and the price bought lasts only until the next.
+- A window cannot be moved inside the challenge's own block: shifting it means holding a skewed BTC price against arbitrage through the 720 blocks (~2.4 hours) before a day boundary, and the price bought lasts only until the next. The window average bounds no single block, so whoever orders a window's last block and the next, two consecutive proposer slots, can skew it from that one block with capital enough to move a 720-block average, a skew that the largest-of-three rule and the challenger's maximum below bound as they bound any other.
 - At genesis one venue holds the wrappers, ixAurebit (slot 14, WBTC and cbBTC at 16% each), so no cross-venue average dilutes a skew. A composition challenge replacing ixAurebit with a pool holding neither wrapper declares both lost and leaves term (1) at zero until a Miliarium pool holds one again. The largest-of-three rule backstops a low BTC reading: if manipulation pushes (1) toward zero, (2) and the (3) floor keep the deposit meaningful, and the challenger's maximum refuses a challenge that a skew has priced above it.
 - The contract never enumerates the gauges: the challenger proves the target's ranks (below) at a fixed cost per witness, so no number of gauges makes a challenge unpriceable.
 
