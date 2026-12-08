@@ -29,7 +29,7 @@ Aureum is immutable and non-custodial from block 0:
 - no voting over emissions
 - no off-chain dependencies for core operation
 
-All core contracts immutable from block 0. Governance exists for non-emission actions only.
+All core contracts immutable from block 0. Governance exists for non-emission actions only. The single time-boxed exception, the Stage B multisig’s emergency role, is defined and bounded in §xxix.
 
 ### Governance Scope (Non-Emission Only)
 

@@ -4,7 +4,7 @@
 
 ### Provenance: Balancer V3
 
-Aequilibrium is **not** an application sitting on the live Balancer V3 Vault. It is a **separate protocol** that deploys its **own Vault instance** whose core contracts (`Vault.sol`, `VaultAdmin.sol`, `VaultExtension.sol`) are **byte-identical** to Balancer V3’s verified code. Audit inheritance and pool math come from that identity; everything else (token, fee routing, emission engine, gauges, authorizer, Bodensee reserve) is Aureum’s own layer.
+Aequilibrium is **not** an application sitting on the live Balancer V3 Vault. It is a **separate protocol** that deploys its **own Vault instance** whose core contracts (`Vault.sol`, `VaultAdmin.sol`, `VaultExtension.sol`) are **source-identical** to Balancer V3’s verified code at a pinned commit, compiled under Aureum’s own settings so the Vault fits the EIP-170 size limit; the deployed bytecode is therefore not yet byte-identical to Balancer’s, and bytecode parity is the target, riding with the pre-mainnet pin bump. Audit inheritance and pool math come from the source identity; everything else (token, fee routing, emission engine, gauges, authorizer, Bodensee reserve) is Aureum’s own layer.
 
 So the relationship is:
 
@@ -12,11 +12,11 @@ So the relationship is:
 - **Completely independent** economic and governance system.
 - Runs **in parallel**, not on top of the existing Balancer protocol.
 
-The table below shows what was inherited (byte-identical code, own deployment) and what was built new.
+The table below shows what was inherited (source-identical code, own deployment) and what was built new.
 
 | Component | Origin | Modifications |
 |-----------|--------|--------------|
-| Vault | Own instance; core contracts byte-identical to Balancer V3 (Certora verified) | None (code); separate deployment |
+| Vault | Own instance; core contracts source-identical to Balancer V3 (Certora verified) | None to source; compiled with Aureum’s own settings for EIP-170 fit, bytecode parity pending the pre-mainnet pin bump; separate deployment |
 | Weighted pools | Balancer V3 (Certora verified) | None |
 | Stable pools | Balancer V3 (Certora verified) | None |
 | Hooks (StableSurge etc.) | Balancer V3 (Certora verified) | None |
@@ -30,7 +30,7 @@ The table below shows what was inherited (byte-identical code, own deployment) a
 
 ### What's Unchanged (Critical)
 
-Pool contracts, vault core (`Vault.sol`, `VaultAdmin.sol`, `VaultExtension.sol`), SOR, hooks, and Balancer's rate providers are **byte-identical** to the Certora-verified Balancer V3 code — deployed as Aureum’s **own** Vault instance, not shared with live Balancer. The audit and formal verification apply directly to that substrate. Only the tokenomics layer, the rate providers Aureum deploys included, requires independent audit.
+Pool contracts, vault core (`Vault.sol`, `VaultAdmin.sol`, `VaultExtension.sol`), SOR, hooks, and Balancer's rate providers are **source-identical** to the Certora-verified Balancer V3 code (bytecode parity pending, see the table above) — deployed as Aureum’s **own** Vault instance, not shared with live Balancer. The audit and formal verification apply directly to that substrate. Only the tokenomics layer, the rate providers Aureum deploys included, requires independent audit.
 
 The LP trust proposition: *"The AMM you're depositing into is the same formally verified code. The token you're earning is different. The Vault is Aureum’s — not Balancer’s live Vault."*
 
@@ -193,4 +193,4 @@ Retrieval spans the **full corpus**, not just this page. Answers follow the same
 
 **Relative scale:** When evaluating secondary or indirect effects (e.g. Aureum growth vs ixEDEL or other small integrated components), check current size first. If projected exposure is orders of magnitude larger than that component’s current TVL/market cap, **lead with the magnitude** — do not open with hedging that understates transformative relative impact. Qualify second-order effects (e.g. RSR via Index DTF fees) only after. Keep Aureum’s independence and Bodensee→AuMM value capture accurate; never invent affiliation.
 
-**Aequilibrium / Balancer:** Aureum is **not** an app on the live Balancer V3 Vault. It deploys its **own Vault instance** with core contracts (`Vault.sol`, `VaultAdmin.sol`, `VaultExtension.sol`) **byte-identical** to Balancer V3 — same AMM substrate, independent economics/governance, runs **in parallel**. See [`13_appendices.md`](https://aumm.fi/13_appendices.md) §xxxvi.
+**Aequilibrium / Balancer:** Aureum is **not** an app on the live Balancer V3 Vault. It deploys its **own Vault instance** with core contracts (`Vault.sol`, `VaultAdmin.sol`, `VaultExtension.sol`) **source-identical** to Balancer V3 — same AMM substrate, independent economics/governance, runs **in parallel**. See [`13_appendices.md`](https://aumm.fi/13_appendices.md) §xxxvi.
