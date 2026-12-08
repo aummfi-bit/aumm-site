@@ -1,4 +1,4 @@
-<!-- GENERATED FROM aumm-site@c7b2e0944da7c0bc04889371b97df66cb01fc429 16a_security_audits.md — DO NOT EDIT -->
+<!-- GENERATED FROM aumm-site@a09d51f6d72448fdb229b887f23c0f877ee32c86 16a_security_audits.md — DO NOT EDIT -->
 # Security & Audits
 
 This chapter documents the formal security evaluation of **Seam 1 (Authority and Governance)** for the Aureum Protocol. The evaluation was conducted against a static snapshot of the codebase using the `auditician` automated verification harness alongside manual code review.
@@ -74,17 +74,18 @@ The scope for Seam 1 covers the protocol's authority routing, governance executi
 
 Review agenda (questions, not settled claims): [`THREAT-MODEL-SEED.md`](https://aumm.fi/audit/seam-1/THREAT-MODEL-SEED.md).
 
-Aureum enforces a strict decentralization roadmap. Post-deployment permissions are partitioned between automated governance logic and temporary emergency multisig controls; every pool role account is the zero address, and every other deployment slot is sealed or burned by the deployment itself.
+Aureum enforces a strict decentralization roadmap. During the deployment, before the handoff to governance, the Stage B multisig's authorizer grants it one Vault action, the authorizer change, with the deployment's verification as the control (see `Vault.setAuthorizer` below). Post-deployment permissions are partitioned between automated governance logic, a keyless recovery trigger and temporary emergency multisig controls; every pool role account is the zero address, and every other deployment slot is sealed or burned by the deployment itself. Every slot that checks its target for code, the governance contract's seat in `AureumGovernanceAuthorizer` among them, also refuses an EIP-7702 delegation designator, so a delegated account cannot be seated where a contract is expected; the weighted-pool factory's gauge-registry seat is the exception, and the deployment's verification reads it back.
 
 ### Post-Stage K Authority Architecture
 
-* **`EMERGENCY_MULTISIG`:** Exercises temporary operational oversight strictly constrained by a ~12-month block window after authorizer deployment.
+* **`EMERGENCY_MULTISIG`:** Exercises temporary operational oversight strictly constrained by a ~12-month block window after authorizer deployment. The principal is a contract, neither an EIP-7702-delegated account nor `AureumGovernance` or the deploying account, and installing the governance-only authorizer ends its role early.
 * **`AureumGovernance`:** The primary operational authority, executing passed proposals of the types [Constitution](10_constitution.md) §xxvii lists; it holds no upgrade path and no general call.
 * **Pool role accounts:** `pauseManager` and `swapFeeManager` are the zero address on every pool; pausing a pool is a governance proposal.
+* **`RecoveryTrigger`:** A keyless contract anyone may call: it puts a pool into recovery mode once its rate read reverts or reads zero at two blocks within a span, and clears recovery mode from a pool it entered once neither the Vault nor the pool is paused and the rate reads healthy, and, from the block the emergency multisig's role ends, at its window's end or early, from any pool in recovery mode on the same conditions; the authorizer grants it those two actions with no window.
 
 ### Emergency Window Decay
 
-Compliance with [Constitution](10_constitution.md) §xxix requires that all emergency administrative powers expire automatically. In `AureumGovernanceAuthorizer`, emergency override paths are gated by a strict **block-number** condition:
+Compliance with [Constitution](10_constitution.md) §xxix requires that all emergency administrative powers expire automatically. In `AureumGovernanceAuthorizer`, whose two grants to the keyless `RecoveryTrigger`, recovery-mode entry and exit, are held by no key and carry no window, emergency override paths are gated by a strict **block-number** condition:
 
 ```
 block.number < EMERGENCY_WINDOW_END_BLOCK
@@ -95,7 +96,7 @@ where `EMERGENCY_WINDOW_END_BLOCK = block.number_at_deploy + EMERGENCY_WINDOW_BL
 ### Governance Mutation Surfaces
 
 * **`setGovernanceContract`:** The setup-phase rebind of each seat to `AureumGovernance`, run once in the deployment; afterwards each seat is burned or held by `AureumGovernance`, whose proposal types include no call to it.
-* **`Vault.setAuthorizer`:** Executable exclusively via a formal `VaultAuthorizerChange` proposal passed by token holder consensus.
+* **`Vault.setAuthorizer`:** Before the handoff to governance, during the deployment, the Stage B multisig's `AureumAuthorizer` grants it this one action on the one Vault it was built for, by which the deployment installs `AureumGovernanceAuthorizer`. Because `setAuthorizer` accepts any authorizer and the grant never sees which, the grant bounds the key rather than removing it: the multisig could install a permissive authorizer, make other Vault-admin writes and restore the expected one before the handoff is checked. The control is the deployment's verification, which reads back the Vault writes governance cannot undo, not those it can, such as a roster pool's static swap fee or a pause or recovery state; and once the expected fee controller is restored, it cannot see that an interim one so installed collected the aggregate fees accrued before the handoff. After the handoff it is executable exclusively via a formal `VaultAuthorizerChange` proposal passed by token holder consensus, which can install only the governance-only authorizer fixed at deployment; once it is installed the authorizer is final.
 
 *Note: The complete, itemized principal-to-action capability matrix represents an internal operational artifact tied to commit `9ec513d`. Public documentation publishes the review methodology and verified boundary proofs below; the seed questions are in [`THREAT-MODEL-SEED.md`](https://aumm.fi/audit/seam-1/THREAT-MODEL-SEED.md).*
 
@@ -112,7 +113,7 @@ The evaluation established several load-bearing security proofs and verified sys
 * **Inert Factory Owner:** The owner account of `AureumVaultFactory` cannot deploy additional Vault instances. Vault initialization enforces `protocolFeeController.vault() == address(this)` against the canonical Vault, rendering the factory owner slot operationally inert post-deployment.
 * **Disambiguated Action Identifiers:** Emergency action routing in `AureumGovernanceAuthorizer` incorporates contract-address disambiguation. Cross-contract emergency action-ID collisions are impossible at this pin.
 * **Localized Pool Pausing:** Executing `pausePool` on a specific pool isolates emergency recovery mechanisms to that pool alone. Pausing an individual liquidity pool does not trigger protocol-wide recovery mode across the Vault.
-* **Decoupled Mint Path:** Minted AuMM confers zero voting weight by any in-protocol route. `VotingWeight` enumerates Miliarium pools only; governance power requires staking eligible gauged-pool LP (AuMT / BPT) and poking through the weight path — not the mint chain. *(The enumeration premise no longer holds after Stage P-Prime: `VotingWeight.pokePools` reads weight from any gauged pool. The conclusion stands on other grounds: both gauge admission paths refuse a pool carrying AuMM or a hook other than the fee-routing hook, no proposal type reaches the ungated founding-pool seed, and der Bodensee's observation hook records no LP. Check `git diff 9ec513d..HEAD` before relying on the line-level form.)*
+* **Decoupled Mint Path:** Minted AuMM confers zero voting weight by any in-protocol route. `VotingWeight` enumerates Miliarium pools only; governance power requires staking eligible gauged-pool LP (AuMT / BPT) and poking through the weight path — not the mint chain. *(The enumeration premise no longer holds after Stage P-Prime: `VotingWeight.pokePools` reads weight from any gauged pool. The conclusion stands on other grounds: creation, activation and composition registration each refuse a pool carrying AuMM, der Bodensee's BPT or an ERC-4626 over either, or a hook other than the fee-routing hook; the founding-pool seed, which no proposal type reaches, refuses a pool with a live role, a foreign hook or an off-band fee, and der Bodensee's observation hook records no LP. Check `git diff 9ec513d..HEAD` before relying on the line-level form.)*
 * **Immutable Block Boundary:** The ~12-month emergency countdown is measured in blocks (`EMERGENCY_WINDOW_BLOCKS`), not wall-clock timestamps. Claims that slot-timing drift could extend the window were false positives at this pin.
 * **One-Directional Voting Weight Cap:** The voting weight capping logic in `VotingWeight` (`held < lp ? held : lp`) prevents artificial voting-power inflation via credited balance without held BPT. *(This capping interface is a named remediation target in Stage P-Prime; under staking custody its input is the staked amount rather than a held balance, and a position recorded above it confers nothing. Check `git diff 9ec513d..HEAD` before relying on the line-level form.)*
 

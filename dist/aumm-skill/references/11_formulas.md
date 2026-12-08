@@ -1,4 +1,4 @@
-<!-- GENERATED FROM aumm-site@c7b2e0944da7c0bc04889371b97df66cb01fc429 11_formulas.md — DO NOT EDIT -->
+<!-- GENERATED FROM aumm-site@a09d51f6d72448fdb229b887f23c0f877ee32c86 11_formulas.md — DO NOT EDIT -->
 # Protocol Formulas
 
 *Every formula governing emission allocation, multiplier adjustment, governance power, and (for non-Miliarium targets) gauge-challenge deposits — organized by protocol phase. **All governance deposits** are **one-sided into der Bodensee Pool**; only amounts differ ([Constitution §xxvii](10_constitution.md)).*
@@ -33,7 +33,7 @@ else:
 lp_share(block) = 1 − bodensee_share(block)
 ```
 
-AuMM accrued for der Bodensee Pool in block **b** equals **bodensee_share(b) × block_emission(b)**. The channel delivers the accrual in **flushes**, at most one a day, each at most two days of accrual at the opening rate (80% of the genesis block emission), carrying the rest to the next flush; a flush defers to a later block whenever the block already holds a liquidity add to der Bodensee other than a donation, so no add, flush and remove fit in one block. Delivery begins once der Bodensee is initialized. After the final block of Month 10 nothing more accrues — the treasury/bootstrap channel is **immutable at zero** — and any backlog still carried drains in later flushes.
+AuMM accrued for der Bodensee Pool in block **b** equals **bodensee_share(b) × block_emission(b)**. The channel delivers the accrual in **flushes**: at most one a day, none while a Vault transaction is open, and none in the last `TWAP_WINDOW_BLOCKS` before a day boundary, the window the next day's flushes read. Each flush, including those that drain a backlog after Month 10, is at most the lesser of two days of accrual at the opening rate (80% of the genesis block emission) and 1% of der Bodensee's AuMM balance, taken as the lesser of that balance averaged over the latest completed day window and that balance at the flush, carrying the rest to the next flush; a flush whose 1% bound is zero defers to a later block, and so does a flush whenever the block already holds a liquidity add to der Bodensee other than a donation, its initialization not counting as an add, so no add, flush and remove fit in one block. Delivery begins with the first flush after a day window has completed over der Bodensee's balance, not at its initialization. After the final block of Month 10 nothing more accrues — the treasury/bootstrap channel is **immutable at zero** — and any backlog still carried drains in later flushes.
 
 ---
 
@@ -55,9 +55,9 @@ Where **i** ranges over the 28 Miliarium Aureum pools.
 
 ### F-2. Incendiary Boost Priority Claim
 
-**Purpose:** Anyone deposits svZCHF/sUSDS one-sided into der Bodensee Pool in exchange for a supplementary emission stream for a gauged pool, starting at the next epoch boundary — from the same fixed block emission, not new inflation. The deposit buys an entitlement, not a fixed window: a larger deposit spans more consecutive epochs rather than a larger single-epoch stream.
+**Purpose:** Anyone pays a svZCHF/sUSDS deposit, escrowed at purchase and reaching der Bodensee Pool one-sided only in bounded releases (below), in exchange for a supplementary emission stream for a gauged pool, starting at the next epoch boundary — from the same fixed block emission, not new inflation. The deposit buys an entitlement, not a fixed window: a larger deposit spans more consecutive epochs, up to a 26-epoch horizon, rather than a larger single-epoch stream.
 
-**Effect:** Incendiary claims are subtracted from the **LP emission tranche** (after F-0’s bootstrap skim) **before** the tranche splits across pools (equal or CCB). Whatever remains is what equal split or CCB allocates. One boost per pool per epoch.
+**Effect:** Incendiary claims are subtracted from the **LP emission tranche** **before** the tranche splits across pools by CCB. Whatever remains is what CCB allocates. Purchases open at the first block after Year 1, so no claim falls in Months 1–12, when F-0's bootstrap skim, F-1's equal split and F-3's blend apply; boosts on one pool stack (below).
 
 ```
 lp_tranche(block) = lp_share(block) × block_emission(block)
@@ -65,7 +65,7 @@ lp_tranche(block) = lp_share(block) × block_emission(block)
 Remaining(block) = lp_tranche(block) − Incendiary_claims(block)
 ```
 
-Deposit amount at user discretion; full amount one-sided into der Bodensee Pool, non-refundable. Placement is FCFS walk-forward: from the next epoch boundary each epoch allocates `min(remaining entitlement, bucket capacity left)`, carrying the remainder forward until exhausted, so a boost spans as many consecutive epochs as the cap requires. All pools draw from **one shared bucket** capped at **15% of that epoch's emission integral** — integral form rather than `rate × BLOCKS_PER_EPOCH` because epochs straddle halvings — which is the anti-drought guard protecting ordinary LPs. Boosts stack: allocations are additive per (epoch, pool), with no per-pool limit.
+Deposit amount at user discretion, within the horizon below. The full amount is escrowed at purchase, non-refundable, with no exit but der Bodensee Pool, and reaches der Bodensee one-sided in **releases** of each rail, which anyone may make: at most one a day per rail, none while a Vault transaction is open, and none in the last `TWAP_WINDOW_BLOCKS` before a day boundary. Each release is at most 1% of the lesser of that rail's balance in der Bodensee averaged over the latest completed day window and that balance at the release, the rest staying in escrow for later releases; a release whose 1% bound is zero defers to a later block, and so does a release whenever the block already holds a liquidity add to der Bodensee other than a donation. A purchase taken while der Bodensee or the Vault is paused is placed as any other, the releases waiting. Placement is FCFS walk-forward: from the next epoch boundary each epoch allocates `min(remaining entitlement, bucket capacity left)`, carrying the remainder forward until exhausted, so a boost spans as many consecutive epochs as the cap requires, within the **26-epoch horizon**: a purchase whose entitlement does not fit within the 26 epochs from the next epoch boundary reverts and takes no deposit. All pools draw from **one shared bucket** capped at **15% of that epoch's emission integral** — integral form rather than `rate × BLOCKS_PER_EPOCH` because epochs straddle halvings — which is the anti-drought guard protecting ordinary LPs. Boosts stack: allocations are additive per (epoch, pool), with no per-pool limit. **A sold boost completes:** its remaining epochs deliver to the boosted pool's staked LPs even if the pool is later revoked, by a challenge or automatically, Disqualified or in recovery mode; only a new purchase requires an active gauge.
 
 ---
 
@@ -75,13 +75,13 @@ Deposit amount at user discretion; full amount one-sided into der Bodensee Pool,
 
 **Purpose:** Shift from equal to full CCB over two months, avoiding overnight emission shocks.
 
-**Effect:** Each pool's share of the **post-Incendiary LP tranche** (F-2) blends its equal share (1/M, M counting the live Miliarium pools) with its CCB-derived share; a non-Miliarium pool takes no equal share, only its CCB leg. **α** rises linearly from zero (pure equal) to one (pure CCB). At midpoint, half and half. During Months 11–12, **bodensee_share = 0** — LP tranche equals full block emission before Incendiary.
+**Effect:** Each pool's share of the **LP emission tranche** blends its equal share (1/M, M counting the live Miliarium pools) with its CCB-derived share; a non-Miliarium pool takes no equal share, only its CCB leg. **α** rises linearly from zero (pure equal) to one (pure CCB). At midpoint, half and half. During Months 11–12, **bodensee_share = 0** and no Incendiary claim is skimmed, boosts opening at the first block after Year 1 (F-2), so the LP tranche equals the full block emission.
 
 ```
 share_i(block) = (1 − α(block)) × (1/M) × [i is Miliarium] + α(block) × CCB_share_i(block)
 ```
 
-Where **α** runs linearly from **0** at the first block of Month 11 to **1** at the last block of Year 1. **CCB_share_i** uses the same score logic as the post–Year-1 regime (CCB multiplier and Incendiary inside the CCB leg where applicable). Multiply **share_i** by **Remaining(block)** from F-2 to get AuMM to pool **i** for this leg.
+Where **α** runs linearly from **0** at the first block of Month 11 to **1** at the last block of Year 1. **CCB_share_i** uses the same score logic as the post–Year-1 regime, CCB multiplier included. Multiply **share_i** by **Remaining(block)** from F-2, the whole LP tranche here since boosts open only after Year 1, to get AuMM to pool **i** for this leg.
 
 ---
 
@@ -102,8 +102,13 @@ alpha = 2 / 61                                            // ≈ 0.0328
 
 // Triggered once per BLOCKS_PER_DAY (permissionless call; deterministic math):
 if block.number ≥ lastEMAUpdateBlock[pool] + BLOCKS_PER_DAY:          // and the pool has a window TVL (Recovery mode, below)
-    twapTVL = svZCHF value of the pool's window-average balances      // Valuation, below
+    twapTVL = ZCHF value of the pool's window-average balances        // Valuation, below
               // window = the last TWAP_WINDOW_BLOCKS before the day boundary
+    // Rise cap: the window is folded at no more than ten times the greater of the EMA and
+    // 10,000 svZCHF, so one window lifts the EMA by at most 9 × alpha ≈ 29.5% once it is at
+    // least 10,000 svZCHF and by at most alpha × 100,000 ≈ 3,279 svZCHF below that; the first
+    // window, which seeds the EMA directly, counts at most 100,000 svZCHF
+    twapTVL = min(twapTVL, 10 × max(tvlEMA[pool], 10,000 svZCHF))
 
     // Catch-up (one-sided): each day skipped since the last update steps toward the lesser of
     // twapTVL and the EMA, so a gap lowers the EMA a step a day but raises it one step only;
@@ -117,12 +122,12 @@ if block.number ≥ lastEMAUpdateBlock[pool] + BLOCKS_PER_DAY:          // and t
                  / EMA_ALPHA_DENOMINATOR
                  // = (2 × twapTVL + 59 × tvlEMA[pool]) / 61
 
-    lastEMAUpdateBlock[pool] = block.number
+    lastEMAUpdateBlock[pool] = floor(block.number / BLOCKS_PER_DAY) × BLOCKS_PER_DAY   // the window's end, not the call block
 ```
 
-The EMA runs **per pool** independently. Half-life is approximately 21 days. Gas cost: an EMA update stays under **10,000,000 gas** for every Miliarium pool deployed at launch, and every swap pays for its per-token balance records. **Recovery mode.** A pool the Vault reports in recovery mode has **no window TVL**: its EMA does not advance, it prices nothing for other pools, and gauge discipline gives it no verdict ([Bootstrap](08_bootstrap.md) §xxiii). Once it leaves recovery mode it reads again only after a **clean write**, a balance record made outside recovery mode, **and then a full window**. A gauge activation attempted before then fails its TVL read, and its anti-spam fee is spent.
+The EMA runs **per pool** independently. Half-life is approximately 21 days. Each EMA kept by this rule takes the rise cap against itself, the EMA counted over a pool's priced legs (F-9) included and the staked-value EMA (F-9) excepted, so no window, however its legs were priced, lifts either capped EMA by more than one capped step; the staked-value EMA takes no cap of its own, its sample being the capped priced value scaled by the pool's staked share, and a non-slot pool's gauged EMAs (F-9) take none either, stepping toward those same capped samples. Gas cost: an EMA update stays under **10,000,000 gas** for every Miliarium pool deployed at launch, and every swap pays for its per-token balance records. **Recovery mode.** A pool the Vault reports in recovery mode has **no window TVL**: its EMA does not advance, it prices nothing for other pools, and gauge discipline gives it no verdict ([Bootstrap](08_bootstrap.md) §xxiii). Once it leaves a recovery spell that saw a balance record or a recovery withdrawal it reads again only after a **clean write**, a balance record made outside recovery mode, **and then a full window**. A gauge activation attempted before then fails its TVL read, and its anti-spam fee is spent. A spell that saw neither leaves its records unchanged and adds no wait of its own.
 
-**Valuation.** TVL is denominated in svZCHF and read from each pool's per-token balance records averaged over the TWAP window, with no external price feed. Each leg is priced by its underlying's weighted balance ratio against svZCHF across the constellation's venues, read on the same window, directly or through one hop token (der Bodensee is a venue for AuMM alone), and only when the pool registers it under the rate provider the TVL oracle records for its token, none for a plain token; a leg under any other provider is unpriced. A venue with no window TVL under Recovery mode above, one whose pool data cannot be read and one reading a zero balance on either side are skipped, so AuMM, which no gauged pool may hold, leaving der Bodensee its only venue, is unpriced while der Bodensee is in recovery mode and, after its exit, until a full window has passed after its next swap, add or bootstrap flush. A leg with no such price is valued at the pool's own normalized weights against its priced legs, but only when those carry at least half the pool, which caps the extrapolation at twice the priced value; a new base token therefore needs no mapping, while a new ERC-4626 token maps to its asset once its vault class is admitted, under a rate provider the TVL oracle deploys on the vault's own `convertToAssets`, composed with its asset's recorded provider.
+**Valuation.** TVL is denominated in ZCHF — svZCHF counts at its rate-scaled balance, its ZCHF value — and read from each pool's per-token balance records averaged over the TWAP window, with no external price feed. Each leg is priced by its underlying's weighted balance ratio against svZCHF across the constellation's venues, read on the same window, directly or through one hop token (der Bodensee is a venue for AuMM alone), and only when the pool registers it under the rate provider the TVL oracle records for its token, none for a plain token; a leg under any other provider is unpriced. A venue with no window TVL under Recovery mode above, one whose pool data cannot be read and one reading a zero balance on either side are skipped, so AuMM, which no gauged pool may hold, leaving der Bodensee its only venue, is unpriced while der Bodensee is in recovery mode and, after the exit from a spell that saw a balance record or a recovery withdrawal, until a full window has passed after its next swap, add or remove. A venue a leg of which on either side holds less than the Vault's minimum trade amount over the 30% swap bound, so that no swap can move it, is skipped as one reading a zero balance is, and a direct ratio counts only when its venues' weight-normalized balances on the quote side sum to at least 10,000, in svZCHF or the hop token, der Bodensee excepted; otherwise the leg prices through the hop token or has no price. A leg with no such price is valued at the pool's own normalized weights against its priced legs, but only when those carry at least half the pool, which caps the extrapolation at twice the priced value; a new base token therefore needs no mapping, while a new ERC-4626 token maps, once its vault class is admitted, to a rate provider the TVL oracle deploys on the vault's own `convertToAssets`, composed with its asset's recorded provider, and its leg is valued as one with no such price.
 
 ---
 
@@ -144,7 +149,7 @@ Score(pool_i) = TVL_EMA60(pool_i) × CCB_mult(pool_i)
 
 **Purpose:** Normalize scores into fractional shares summing to 100%, then distribute remaining emission accordingly.
 
-**Effect:** The entire post-Incendiary emission is distributed in proportion to scores. No emissions left unallocated. Score rises → share grows; score falls → share shrinks. Automatic, every block.
+**Effect:** The entire post-Incendiary emission is distributed in proportion to scores. A scored pool with no staked LP strands its share, credited to no LP and never minted. Score rises → share grows; score falls → share shrinks. Automatic, every block.
 
 ```
 CCB_share_i = Score(pool_i) / Σ(Score(all eligible pools))
@@ -165,7 +170,7 @@ emission_from_CCB_i = Remaining(block) × CCB_share_i
 alpha = 2 / (60 + 1)                                           // ≈ 0.0328
 TVL_EMA(pool, today) = alpha × TVL_twap(pool, today)            // F-4's TWAP_WINDOW_BLOCKS sample
                      + (1 - alpha) × TVL_EMA(pool, yesterday)
-// days skipped between calls are caught up by F-4's one-sided rule (F-4, Update rule)
+// days skipped between calls are caught up by F-4's one-sided rule, and each window is folded under F-4's rise cap (F-4, Update rule)
 
 // Step 1 — Incendiary priority skim
 Incendiary_total = Σ active Incendiary Boost claims this block
@@ -189,7 +194,7 @@ Total_emission(pool_i) = CCB_share(pool_i) + Incendiary_claim(pool_i)
 
 **Purpose:** Adjust each Miliarium pool's emission multiplier every bi-weekly cycle — deterministic, oracle-free, replacing human governance over emission weights.
 
-**Effect:** Pools growing too fast relative to the protocol or constellation average are taxed (multiplier nudged down); pools shrinking are subsidized (nudged up). Anticyclical behavior within the 28, no human intervention.
+**Effect:** Pools whose TVL EMA stands above the Miliarium average are taxed (multiplier nudged down) and pools below it subsidized (nudged up), whether they are growing or shrinking, while rising protocol TVL nudges every multiplier down and falling TVL nudges it up. Anticyclical behavior within the 28, no human intervention.
 
 ```
 M_i(t) = clamp( M_i(t-1) + delta_global + delta_intra_i,  0.75,  1.25 )
@@ -198,7 +203,7 @@ M_i(t) = clamp( M_i(t-1) + delta_global + delta_intra_i,  0.75,  1.25 )
 Where:
 - **M_i(t-1)** = pool i's multiplier from the prior cycle, initialized at 1.00
 - **delta_global** = protocol-wide step from the direction of total protocol TVL EMA — rising TVL applies downward pressure; falling TVL applies upward pressure
-- **delta_intra_i** = pool-specific step from pool i's TVL EMA relative to the Miliarium average — pools growing faster than average are nudged down; pools shrinking relative to average are nudged up
+- **delta_intra_i** = pool-specific step from pool i's TVL EMA relative to the Miliarium average — pools whose TVL EMA stands above the average are nudged down and pools below it nudged up, a test of level and not of growth
 - **clamp** = hard floor and ceiling; the multiplier can never leave this band
 - **dead zone** = if the TVL ratio is within the dead zone of neutral, no step is applied — prevents noise from triggering constant micro-adjustments
 
@@ -221,11 +226,11 @@ Era 1+ (years 4+):    pool_power = (pool_staked_EMA) ^ (1/3)
 holder_power  = pool_power × Σ_c (LP_c × time_factor_c) / pool_qualified_LP
 
 time_factor_c = 0                                         while block < qualify_c (the qualification boundary)
-              = (block − average_c) / on_ramp             thereafter, until epoch c begins (on_ramp = 6 months)
+              = (block − average_c) / on_ramp             thereafter, until epoch c begins (on_ramp = 180 days)
               = 1                                         from the first block of epoch c
 ```
 
-**pool_staked_EMA** is the 60-day exponential moving average of the pool's staked value, kept beside the F-4 TVL EMA and stepped with it by F-4's rule, a gap's one-sided catch-up included — never a spot value: each sample is the pool's F-4 TVL TWAP times its qualified staked LP over its LP supply averaged over the same window, and it carries the TVL EMA's maturity, sample and staleness gates, so a pool whose staked-value EMA is unseeded or younger than 60 days confers zero power. **pool_qualified_LP** is the pool's staked LP past its qualification boundaries — qualified-only: neither LP that is not staked nor a tranche still inside its qualification period dilutes the holders who count. **The tranches c** are the holder's staked LP in the pool: each stake joins the tranche of epoch c, the 14-day epoch in which its block plus the on-ramp falls, so stakes whose 180 days end in the same epoch share one tranche, LP_c being their LP, latest_c their latest stake block, average_c the LP-weighted average of their stake blocks and qualify_c the first epoch boundary at least 14 days after latest_c. No stake counts before that boundary, so a stake begins to count after 14 to 28 days; a later stake in the same tranche can delay an earlier one by at most one epoch but never shortens a wait; and any unstake clears every tranche, the LP that stays staked starting one tranche at the unstake block. LP held but not staked confers no power. Only pools that confer weight carry power: the pool's gauge must be active (registered and not revoked), and a pool that holds no Miliarium slot also needs its gated TVL EMA — the F-4 EMA with its maturity, sample and staleness gates applied — at or above 10,000 svZCHF; slot holders are exempt from the floor. A Disqualified pool keeps its LPs' weight, since disqualification stops emissions, not weight; weight ends at revocation — automatic, or by governance, since a Disqualified pool stays an active gauge and can still be revoked — or when the TVL EMA falls below the floor. Transition occurs at the halving block. Both exponents are immutable.
+**pool_staked_EMA** is the 60-day exponential moving average of the pool's staked value, kept beside the F-4 TVL EMA and stepped with it by F-4's rule, a gap's one-sided catch-up included — never a spot value: each sample is the pool's F-4 TVL TWAP counted over its priced legs alone, a leg F-4 values only at the pool's own weights adding nothing, capped by F-4's rise cap, times its qualified staked LP at the sample over its LP supply averaged over the same window, and it carries the TVL EMA's maturity, sample and staleness gates, so a pool whose staked-value EMA is unseeded or younger than 60 days confers zero power. A pool that holds no Miliarium slot is read instead on its **gauged EMAs**, a priced EMA, a staked-value EMA and a sample count kept beside these: each starts from zero at the pool's latest gauging and steps only on samples whose window ends after it, toward the same capped priced value and staked sample, every unsampled day between two samples stepping both EMAs toward zero whatever the closing reading, and a gap of 60 days or more restarts them from zero, so nothing built before the gauging, and no day left unsampled, counts toward its power; its root is its gauged staked-value EMA and its sample gate 60 gauged samples. **pool_qualified_LP** is the pool's staked LP past its qualification boundaries — qualified-only: neither LP that is not staked nor a tranche still inside its qualification period dilutes the holders who count. **The tranches c** are the holder's staked LP in the pool: each stake joins the tranche of epoch c, the 14-day epoch in which its block plus the on-ramp falls, so stakes whose 180 days end in the same epoch share one tranche, LP_c being their LP, latest_c their latest stake block, average_c the LP-weighted average of their stake blocks and qualify_c the first epoch boundary at least 14 days after latest_c. No stake counts before that boundary, so a stake begins to count after 14 to 28 days; a later stake in the same tranche can delay an earlier one by at most one epoch but never shortens a wait; and any unstake clears every tranche, the LP that stays staked starting one tranche at the unstake block. LP held but not staked confers no power. Only pools that confer weight carry power: the pool's gauge must be active (registered and not revoked), and a pool that holds no Miliarium slot confers no power until 60 days after it was last gauged, its maturity counted from the latest of its first sample, genesis and that gauging, so a pool gauged again after an automatic revocation counts its 60 days afresh, and it also needs its gated TVL EMA — its gauged priced EMA, counted over its priced legs alone, with its maturity, sample and staleness gates applied — at or above 10,000 svZCHF; slot holders are exempt from the floor, from that gauging and from the gauged EMAs, their 60 days counted from the later of their first sample and genesis. Its 10,000 svZCHF is a minimum: the floor the code applies is the greater of 10,000 svZCHF and 0.4 times the mean gated TVL EMA of the Miliarium slot pools that are seeded, matured, sampled, fresh and priced, so capital split across floor pools cannot carry a two-thirds vote for less than about the slot roster's own TVL held in those pools' sampling windows. A Disqualified pool keeps its LPs' weight, since disqualification stops emissions, not weight; weight ends at revocation — automatic, or by governance, since a Disqualified pool stays an active gauge and can still be revoked — or when the TVL EMA falls below the floor. Transition occurs at the halving block. Both exponents are immutable.
 
 ---
 
@@ -237,7 +242,7 @@ time_factor_c = 0                                         while block < qualify_
 
 ```
 efficiency_ratio(pool_i) = (swap_fee_revenue_i + yield_fee_revenue_i)   // svZCHF, each fee priced on the latest completed window
-                         / emissions_received_i                        // svZCHF, the AuMM priced on the latest completed window
+                         / emissions_received_i                        // svZCHF, the AuMM priced on the latest completed window; score emissions only, no Incendiary boost
 // 3-epoch (6-week) moving average
 
 // ranked pool = gauged AND matured EMA ≥ 10,000 svZCHF AND not Disqualified
@@ -249,14 +254,14 @@ sort ranked pools descending by efficiency_ratio
 
 favored_cohort = pools with rank in [1, ceil(0.15 × N)]      // top 15%, informational
 
-cap(pool_i) = 0.1% of total protocol emissions   if rank_i is in the bottom 5%
+cap(pool_i) = 0.1% of post-Incendiary emission   if rank_i is in the bottom 5%
             = 0.5%                                if rank_i is in the bottom 10–5%
             = 1%                                  if rank_i is in the bottom 15–10%
             = none                                otherwise
 // a pool with a zero efficiency_ratio takes the 0.1% cap, unless the highest ratio
 // is zero: that epoch then writes no caps and every pool keeps its previous cap
 
-excess from every capped pool flows to the uncapped pools
+excess from every capped pool flows to the other pools, a capped pool under its cap up to that cap,
 pro-rata by CCB share.
 ```
 
@@ -289,7 +294,7 @@ weight_svZCHF = 0.30        // 30%
 
 **AuMM inflows.** The protocol deposits AuMM into der Bodensee only through the F-0 bootstrap — accruing per block through Month 10, then **permanently zero**, and delivered in flushes until any backlog drains. Its founding liquidity, supplied by the Stage B multisig, which keeps the founding BPT, and liquidity providers' deposits, with BPT in return, also bring AuMM. No other mechanism mints AuMM into this pool.
 
-**Stablecoin inflows.** **100%** of the **protocol share** of swap fees on all non–der Bodensee gauged pools (**100%** of the Vault-assigned protocol fee — **`protocolSwapFeePercentage = 99.9999e16`**, i.e. **99.9999%** of charged swap fee volume; see [Constitution §xxix — Fee routing](10_constitution.md)) plus **100%** of the ERC-4626 yield fee (10% skim on all yield-bearing tokens held in **non–der Bodensee gauged pools**) enter as **one-sided stablecoin deposits** (always routed as svZCHF per Constitution §xxix), continuously deepening the reserve side. **LP residuals** on swap fees stay with originating-pool LPs. Governance deposits and Incendiary Boost deposits use the same one-sided path.
+**Stablecoin inflows.** **100%** of the **protocol share** of swap fees on all non–der Bodensee gauged pools (**100%** of the Vault-assigned protocol fee — **`protocolSwapFeePercentage = 99.9999e16`**, i.e. **99.9999%** of charged swap fee volume; see [Constitution §xxix — Fee routing](10_constitution.md)) plus **100%** of the ERC-4626 yield fee (10% skim on every yield-bearing token **non–der Bodensee gauged pools** register with a rate provider, one registered with none paying no skim) enter as **one-sided stablecoin deposits** (routed as the pool's rail, svZCHF where the pool holds it, otherwise sUSDS where the pool holds it, per Constitution §xxix), continuously deepening the reserve side. **LP residuals** on swap fees stay with originating-pool LPs. Governance deposits and Incendiary Boost deposits also enter one-sided, in svZCHF or sUSDS, governance deposits whole and Incendiary deposits in bounded releases.
 
 **Der Bodensee is excluded from the yield skim.** Its own ERC-4626 holdings (svZCHF + sUSDS, 60% of pool TVL) accrue yield continuously via the Rate Provider mechanism, and that yield stays inside the pool — it accrues to Bodensee LPs via their BPT share and changes rate-scaled balances (and thus AuMM’s implied spot) via weighted-pool math. Skimming Bodensee's yield and depositing it back into Bodensee would be a circular no-op. The skim mechanism extracts yield from *other* pools only; Bodensee is the **destination** of the skim, not a source. See [Tokenomics §x-a](04_tokenomics.md) for the full self-yield mechanism.
 
@@ -318,7 +323,7 @@ The two CHF terms convert at **svZCHF's own ERC-4626 rate**, CHF read as ZCHF an
 The BTC/CHF rate is the **mean** of the prices of the two `BTC_WRAPPERS` tokens, WBTC and cbBTC, fixed at deployment (see Constitution §xxix). Each is priced on the **latest completed day window**, the 720-block TWAP ending at a day boundary, by its weighted balance ratio against svZCHF's rate-scaled balance, its ZCHF value, across the constellation's venues — the Miliarium pools — directly or through one hop token, so the price is read in ZCHF. A wrapper with no price on that window is left out of the mean; with neither priced, term (1) is zero and the larger of (2) and (3) stands. A Miliarium pool holding a wrapper, such as one a composition challenge seats, joins the price from the first completed day window after its balances are recorded, with no contract change; a pool outside the constellation never prices it, and no governance action changes the set. A composition challenge whose seat would leave a wrapper with no Miliarium venue must declare that loss, and once it executes that wrapper drops out of the mean ([Constitution §xxvii](10_constitution.md)).
 
 **Why a day window, and what backstops it:**
-- A window cannot be moved inside the challenge's own block: shifting it means holding a skewed BTC price against arbitrage through the 720 blocks (~2.4 hours) before a day boundary, and the price bought lasts only until the next.
+- A window cannot be moved inside the challenge's own block: shifting it means holding a skewed BTC price against arbitrage through the 720 blocks (~2.4 hours) before a day boundary, and the price bought lasts only until the next. The window average bounds no single block, so whoever orders a window's last block and the next, two consecutive proposer slots, can skew it from that one block with capital enough to move a 720-block average, a skew that the largest-of-three rule and the challenger's maximum below bound as they bound any other.
 - At genesis one venue holds the wrappers, ixAurebit (slot 14, WBTC and cbBTC at 16% each), so no cross-venue average dilutes a skew. A composition challenge replacing ixAurebit with a pool holding neither wrapper declares both lost and leaves term (1) at zero until a Miliarium pool holds one again. The largest-of-three rule backstops a low BTC reading: if manipulation pushes (1) toward zero, (2) and the (3) floor keep the deposit meaningful, and the challenger's maximum refuses a challenge that a skew has priced above it.
 - The contract never enumerates the gauges: the challenger proves the target's ranks (below) at a fixed cost per witness, so no number of gauges makes a challenge unpriceable.
 

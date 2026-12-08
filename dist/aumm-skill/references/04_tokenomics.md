@@ -1,4 +1,4 @@
-<!-- GENERATED FROM aumm-site@c7b2e0944da7c0bc04889371b97df66cb01fc429 04_tokenomics.md — DO NOT EDIT -->
+<!-- GENERATED FROM aumm-site@a09d51f6d72448fdb229b887f23c0f877ee32c86 04_tokenomics.md — DO NOT EDIT -->
 # Tokenomics
 
 ## ix. Token Design: AuMM (Aureum Market Maker)
@@ -41,9 +41,9 @@ Each era spans 10,512,000 blocks (~4 years at 12 s/block). Per-block terms only 
 
 Eligibility for AuMM emissions is criteria-gated, not vote-gated. The primary criterion is the **4626 Quality Gate**: at least 52% of a pool's weight must be assigned to ERC-4626 yield-bearing tokens whose class is admitted in the **Vault-Class Registry** (see [Bootstrap](08_bootstrap.md)).
 
-> The 52% quality-gate numerator equals the sum of pool weights assigned to ERC-4626 tokens whose class is admitted in the Vault-Class Registry and which the pool registers under the non-zero rate provider the TVL oracle records for the token. All other token weights — including ERC-4626 tokens whose class is not admitted, admitted tokens registered under any other provider, and admitted tokens for which the oracle records no provider, one not yet mapped among them — count toward the ≤48% complement. Every leg a pool registers with a rate provider must pay yield fees for the pool to be gauged, whether or not it counts toward the 52%.
+> The 52% quality-gate numerator equals the sum of pool weights assigned to ERC-4626 tokens whose class is admitted in the Vault-Class Registry and which the pool registers under the non-zero rate provider the TVL oracle records for the token. All other token weights — including ERC-4626 tokens whose class is not admitted and admitted tokens registered with no rate provider — count toward the ≤48% complement. Every leg a pool registers with a rate provider must carry the non-zero provider the TVL oracle records for its token and must pay yield fees for the pool to be gauged, whether or not it counts toward the 52%: a leg under any other provider, or under any provider while the oracle records none for its token, one not yet mapped among them, keeps the pool from being gauged rather than counting toward the complement. A pool's rate providers are fixed when it registers, so a pool can be gauged only after the oracle records a provider for every token it registers with one: map first, then create.
 >
-> The Quality Gate is checked once, when a pool is gauged — in its creation call or at activation — against the registry as it stands then; class admissions and revocations take effect at the next epoch boundary, and a gauged pool is not re-tested against the gate. The one structural criterion re-evaluated afterwards is TVL: from month 4 of a pool's life, its gated 60-day EMA must stay at or above 10,000 svZCHF (see [Bootstrap](08_bootstrap.md) §xxiii).
+> The Quality Gate is checked when a pool is gauged — in its creation call, at activation or, for a composition candidate, at proposal and again at execution — against the registry as it stands then; a class admission or revocation counts from its execution, the registry being read live, and a gauged pool keeps its gauge without being re-tested against the gate, so a revocation removes no gauge. The one structural criterion re-evaluated afterwards is TVL: from month 4 of a pool's life, its gated 60-day EMA must stay at or above 10,000 svZCHF (see [Bootstrap](08_bootstrap.md) §xxiii).
 
 ### Per-Block Streaming
 
@@ -53,7 +53,7 @@ Emissions stream continuously per Ethereum block (~12 seconds). Each block, AuMM
 lp_reward_per_block = emission_per_block × (LP_value_in_pool × pool_weight) / total_weighted_LP_value
 ```
 
-Where `emission_per_block` is the current era's block emission rate (see table above), `LP_value_in_pool` is the USD value of the LP's staked AuMT position, `pool_weight` is the CCB-derived weight for that pool (updated at bi-weekly cycle boundaries), and `total_weighted_LP_value` is the sum across all eligible pools.
+Where `emission_per_block` is the current era's block emission rate (see table above), `LP_value_in_pool` is the ZCHF value of the LP's staked AuMT position, `pool_weight` is the CCB-derived weight for that pool (updated at bi-weekly cycle boundaries), and `total_weighted_LP_value` is the sum across all eligible pools.
 
 Stake — start accruing. Unstake — stop accruing. No snapshots, no pro-rata, no epoch-boundary gaming. An LP earns exactly what they earned up to the block they unstake. At the halving block, the emission rate drops 50%.
 
@@ -69,14 +69,14 @@ Emission allocation is driven by the **Continuous Central Bank (CCB)** — not b
 
 #### Protocol Governance (Non-Emission Decisions)
 
-For decisions beyond emission direction (fee parameters, gauge challenges, composition challenges), governance power is proportional to **staked LP position in pools that confer weight** (AuMT staked in pools with an active gauge and, outside the Miliarium, a gated TVL EMA at or above the 10,000 svZCHF floor — see below):
+For decisions beyond emission direction (fee parameters, gauge challenges, composition challenges), governance power is proportional to **staked LP position in pools that confer weight** (AuMT staked in pools with an active gauge and, outside the Miliarium, a gated TVL EMA at or above the weight floor, at least 10,000 svZCHF and scaled with the slot roster (F-9) — see below):
 
 ```
 Era 0:   voting_power = (pool_staked_EMA)^(1/4) × Σ (stake_LP × time_factor) / pool_qualified_LP
 Era 1+:  voting_power = (pool_staked_EMA)^(1/3) × Σ (stake_LP × time_factor) / pool_qualified_LP
 ```
 
-pool_staked_EMA is the pool's 60-day EMA of staked value (F-9, never spot): its TVL times the share of its LP that is staked and past its qualification boundary, gated as the TVL EMA is; pool_qualified_LP is that staked, qualified LP. The sum runs over the holder's stakes in the pool, each with its own time_factor, zero until the first epoch boundary at least 14 days after it and then counting from the stake to full weight by the 6-month on-ramp (F-9 states when a later stake sharing its 180-day epoch delays it). The root applies to the pool aggregate, so splitting a position across wallets is weight-neutral.
+pool_staked_EMA is the pool's 60-day EMA of staked value (F-9, never spot): its TVL in priced legs times the share of its LP that is staked and past its qualification boundary, gated as the TVL EMA is; pool_qualified_LP is that staked, qualified LP. The sum runs over the holder's stakes in the pool, each with its own time_factor, zero until the first epoch boundary at least 14 days after it and then counting from the stake to full weight by the 6-month on-ramp (F-9 states when a later stake sharing its 180-day epoch delays it). The root applies to the pool aggregate, so splitting a position across wallets is weight-neutral.
 
 Governance power reflects real economic commitment — how much capital you have at risk in productive pools, not which pool you happen to be in.
 
@@ -84,14 +84,14 @@ The dampening exponent transitions from fourth root to cube root at the first ha
 
 **Why these specific exponents:** The ratio of the largest LP to total protocol TVL changes dramatically over time — the exponent must match the capture risk of each era.
 
-- **Era 0 (fourth root):** At genesis, a $100M LP in a $1M protocol is 100% of TVL. Without dampening, that single actor controls the entire governance surface. Fourth-root compression reduces the gap: with each pool's LP staked and past its qualification boundary, a $100M pool has ~10× the governance weight of a $10K pool (about the 10,000 svZCHF floor below which a non-slot pool confers none), divided pro-rata among its holders — splitting a position across wallets changes nothing, because the root applies to the pool aggregate, not the position. Maximum compression when the protocol is most vulnerable. The whale still has more weight than a small LP — they just cannot steamroll every vote.
+- **Era 0 (fourth root):** At genesis, a $100M LP in a $1M protocol is 100% of TVL. Without dampening, that single actor controls the entire governance surface. Fourth-root compression reduces the gap: with each pool's LP staked and past its qualification boundary, a $100M pool has ~10× the governance weight of a $10K pool (about the 10,000 svZCHF minimum of the weight floor, below which a non-slot pool confers none), divided pro-rata among its holders — splitting a position across wallets changes nothing, because the root applies to the pool aggregate, not the position. Maximum compression when the protocol is most vulnerable. The whale still has more weight than a small LP — they just cannot steamroll every vote.
 - **Era 1+ (cube root, permanent from year 4):** By year 4, TVL growth has naturally diluted individual power. The same $100M LP in a $1B protocol is 10%, not 100%. Cube root: with the same staking, a $100M pool has ~22× the governance weight of a $10K pool — more responsive to capital differences than fourth root, reflecting lower capture risk in a larger ecosystem. The exponent relaxes at the first halving block and stays at cube root permanently — subsequent halvings affect emission rate only, not governance mechanics.
 
 **Worked example:** At genesis, $1M total TVL. One LP stakes $100M (100× the rest), and all LP in every pool is staked and past its qualification boundary. Under linear weighting, that LP holds 99% of governance power — functionally a dictatorship. Under fourth root: the $100M LP has power proportional to $(100M)^{1/4} \approx 100$, while the remaining $1M of LPs collectively has $(1M)^{1/4} \approx 31.6$. The whale holds ~76% — still dominant, but a coalition of smaller LPs can contest any proposal. By year 4, suppose $1B TVL and the same LP still has $100M (now 10%). Under cube root: $(100M)^{1/3} \approx 464$, while the remaining $900M has $(900M)^{1/3} \approx 965$. The whale holds ~32% — influential but far from controlling. Natural TVL growth did most of the work; the exponent relaxation reflects that.
 
 The transition trigger is the halving block itself — immutable in the contract, no governance vote, no discretionary timing.
 
-**Which pools confer weight.** A pool confers governance weight while its **gauge is active** — registered and not revoked. A pool that **holds no Miliarium slot** also needs its **gated 60-day TVL EMA at or above 10,000 svZCHF**; slot holders are exempt from that floor. **A Disqualified pool keeps its LPs' weight**: disqualification stops emissions, not weight, and weight ends at revocation — automatic, or by governance, since a Disqualified pool stays an active gauge and can still be revoked — or when the TVL EMA falls below the floor. A non-slot pool below the floor — a $1K pool, say — confers zero, so splitting capital across many small pools cannot multiply weight through the per-pool root. Governance power flows exclusively from real capital staked in live gauged pools — the capital that generates protocol fees.
+**Which pools confer weight.** A pool confers governance weight while its **gauge is active** — registered and not revoked. A pool that **holds no Miliarium slot** also needs its **gated 60-day TVL EMA at or above the weight floor, at least 10,000 svZCHF and scaled with the slot roster (F-9)**, that EMA and its root read on its **gauged EMAs**, counted from zero since it was last gauged with every unsampled day charged as rest, and confers none until **60 days after it was last gauged**, its maturity counted from the latest of its first sample, genesis and that gauging; slot holders are exempt from that floor, that gauging and the gauged EMAs, their maturity counted from the later of their first sample and genesis. **A Disqualified pool keeps its LPs' weight**: disqualification stops emissions, not weight, and weight ends at revocation — automatic, or by governance, since a Disqualified pool stays an active gauge and can still be revoked — or when the TVL EMA falls below the floor. A non-slot pool below the floor — a $1K pool, say — confers zero, so splitting capital across many small pools cannot multiply weight through the per-pool root. Governance power flows exclusively from real capital staked in live gauged pools — the capital that generates protocol fees.
 
 **Governance power for non-emission decisions derives exclusively from staked AuMT positions in pools that confer weight. AuMT that is not staked, or in any other pool, carries zero weight. No governance token is sold: AuMT, however acquired, confers no voting power until it is staked, and then only from its own qualification, rising over its on-ramp.**
 
@@ -115,13 +115,13 @@ This eliminates:
 
 #### Low-Turnout Safeguard
 
-Every proposal type requires a minimum turnout of **20% of total qualified voting power, measured at the proposal's snapshot block, which is set when the proposal is created, so weight gained or poked after that block cannot move it**. Below 20%, the proposal is **automatically rejected** regardless of vote outcome. No timelock fallback — it fails and must be resubmitted.
+Every proposal type requires a minimum turnout of **20% of total qualified voting power, measured at the proposal's snapshot block, which is set when the proposal is created, so weight gained or poked after that block cannot move it**. Below 20%, the proposal is **automatically rejected** regardless of vote outcome. No timelock fallback — it fails and must be resubmitted. Every type but Pool Unpause, Vault Unpause and Recovery-Mode Disable is also **automatically rejected** when that total stands below **two-thirds of the largest total measured at the 36 blocks that lie one to 36 steps of 93,600 blocks (`BLOCKS_PER_EPOCH` less `BLOCKS_PER_DAY`, 13 days) before the snapshot block**, so a structural change cannot pass while more than a third of the recent electorate's weight has stopped counting.
 
 Applies uniformly: gauge challenges, fee changes, and composition challenges all share the same 20% floor. **All governance proposal deposits** are **one-sided into der Bodensee Pool** (same mechanic; see [Constitution §xxvii](10_constitution.md)). **Deposit amounts** are proposal-specific; gauge challenges apply only to **non-Miliarium** pools per [F-12](11_formulas.md) — **Miliarium Aureum pools cannot be gauge-challenged** (structural changes go through the Composition Challenge path). The deposit filters spam; the turnout floor prevents a small coordinated group from pushing through structural changes while the broader LP community is inactive.
 
 #### Anti-Market Buying
 
-Only liquidity providers who stake their AuMT in **pools that confer weight** have governance voting power — a pool with an active gauge, and for any pool outside the Miliarium, a gated TVL EMA at or above the 10,000 svZCHF floor. AuMT that is not staked, or in any other pool, carries zero weight. No governance token is sold, and power cannot be earned by parking capital in unproductive pools: AuMT, however acquired, confers no voting power until it is staked, and then only from its own qualification, rising over its on-ramp.
+Only liquidity providers who stake their AuMT in **pools that confer weight** have governance voting power — a pool with an active gauge, and for any pool outside the Miliarium, a gated TVL EMA at or above the weight floor, at least 10,000 svZCHF and scaled with the slot roster (F-9). AuMT that is not staked, or in any other pool, carries zero weight. No governance token is sold, and power cannot be earned by parking capital in unproductive pools: AuMT, however acquired, confers no voting power until it is staked, and then only from its own qualification, rising over its on-ramp.
 
 Fourth root (Era 0) then cube root (Era 1) dampens whale dominance — maximum compression when the protocol is smallest, relaxing as TVL growth naturally decentralizes power. Time-weighting rewards commitment without lock mechanisms.
 
@@ -133,7 +133,7 @@ Fourth root (Era 0) then cube root (Era 1) dampens whale dominance — maximum c
 - Gauge challenges (with timelock)
 - Miliarium Aureum composition challenges and empty-slot fills (2/3 supermajority)
 - Vault-class admission (proposal-with-veto) and revocation (simple majority)
-- Emergency levers: Vault authorizer change and pool pause (2/3 supermajority); pool unpause, Vault unpause and recovery-mode disable (simple majority), per [Constitution §xxvii](10_constitution.md)
+- Emergency levers: Vault authorizer change, which installs the one governance-only authorizer fixed at deployment and is final once used, and pool pause, within each pool's own pause window, four years from the factory's deployment for every pool Aureum's factory creates, each pause lapsing a quarter after the latest executed Pool Pause for its pool was proposed, when anyone may lift it unless the Vault itself is paused (2/3 supermajority); Vault unpause, recovery-mode disable and pool unpause, which also lifts recovery mode (simple majority), per [Constitution §xxvii](10_constitution.md)
 
 **What governance cannot control:** Emission schedule, maximum supply, CCB engine parameters, governance dampening transition, eligibility criteria, fee distribution split, der Bodensee Pool parameters, and all launch mechanics. Immutable in contract. Full list: [Immutable Parameters (§xxix)](10_constitution.md).
 
@@ -141,7 +141,7 @@ Fourth root (Era 0) then cube root (Era 1) dampens whale dominance — maximum c
 
 AuMM is **100% liquid**. No locking, no staking, no ve-mechanism, no wrapper. You hold it, you can sell it.
 
-**AuMM carries zero governance power.** It does not vote on emissions, fee parameters, or any protocol decision. All governance — including emission direction — is AuMT-weighted (staked LP positions in pools that confer weight). AuMM is a pure reward and value-capture token: earned by LPs, backed by protocol revenue.
+**AuMM carries zero governance power.** It does not vote on emissions, fee parameters, or any protocol decision. All governance is AuMT-weighted (staked LP positions in pools that confer weight), and emission direction is no part of it: no one votes over emissions ([Constitution §xxvii](10_constitution.md)). AuMM is a pure reward and value-capture token: earned by LPs, backed by protocol revenue.
 
 AuMM accrues value through **der Bodensee Pool** — the protocol's fee sink and revenue destination. **Protocol-captured** revenue (the **protocol share** of swap fees from **other** gauged pools — see §x — plus ERC-4626 yield fees) enters as **one-sided stablecoin (sUSDS/svZCHF) inflows**, deepening the stablecoin side when fees arrive. **Swap fees on trades inside der Bodensee Pool** accrue to der Bodensee LPs in full (see §x). The pool holds **fixed weights — 40% AuMM / 30% sUSDS / 30% svZCHF, immutable from block 0**. The protocol adds AuMM to the pool only through the decaying F-0 bootstrap, which accrues nothing after the end of Month 10 and is delivered in flushes until any backlog drains; der Bodensee's founding liquidity, liquidity providers and trades also move AuMM in and out, while stablecoin depth grows with protocol fees. When the stablecoin side grows relative to the AuMM side, weighted-pool math updates the implied AuMM↔stablecoin exchange rate. No buyback. No burn. No market purchases. Value backed by real revenue.
 
@@ -153,9 +153,9 @@ All **protocol-captured** fee revenue flows to a single destination: **der Boden
 
 | Stream | Destination | Share |
 |--------|-------------|-------|
-| **Protocol share** of swap fees on **non–der Bodensee gauged pools** ( **`protocolSwapFeePercentage = 99.9999e16`** — **99.9999%** of the pool's charged swap fee) | der Bodensee Pool (one-sided svZCHF) via Balancer V3 hook on `onAfterSwap` | **100%** of that protocol share |
+| **Protocol share** of swap fees on **non–der Bodensee gauged pools** ( **`protocolSwapFeePercentage = 99.9999e16`** — **99.9999%** of the pool's charged swap fee) | der Bodensee Pool (one-sided svZCHF or sUSDS, the pool's rail) via Balancer V3 hook on `onAfterSwap`; a pool holding neither through its admitted recovery path ([Constitution §xxix](10_constitution.md)) | **100%** of that protocol share |
 | **LP residual** of swap fees on **non–der Bodensee gauged pools** | LPs of the originating pool (Vault accounting) | **0.0001%** of the charged swap fee, the Vault floor |
-| ERC-4626 yield fee (10% skim) on **non–der Bodensee gauged pools** | der Bodensee Pool (one-sided svZCHF) | **100%** of the skim (separate from swap-fee split). Yield fees accrue continuously and are collected permissionlessly; routing into der Bodensee is permissionless under an on-chain floor ([Constitution §xxix](10_constitution.md)) and happens at most once per epoch for any given pool |
+| ERC-4626 yield fee (10% skim) on **non–der Bodensee gauged pools** | der Bodensee Pool (one-sided svZCHF or sUSDS, the pool's rail; a pool holding neither through its admitted recovery path) | **100%** of the skim (separate from swap-fee split). Yield fees accrue continuously and are collected permissionlessly; routing into der Bodensee is permissionless under an on-chain floor ([Constitution §xxix](10_constitution.md)) and happens at most once per epoch for any given pool, save a pool holding neither rail, whose yield leaves by withdrawal for the stranded-fee recovery, which names no pool and so keeps no per-pool cadence |
 | ERC-4626 yield on **der Bodensee's own holdings** (svZCHF + sUSDS) | Accrues in-pool via Rate Providers — no skim, no external routing | 100% in-pool |
 | Swap fees on **trades inside der Bodensee Pool** | der Bodensee LPs (retained in pool) | **100%** of the in-pool tier (e.g. **0.75%** at genesis) |
 
@@ -167,7 +167,7 @@ No treasury. All **protocol-captured** revenue flows to **der Bodensee Pool** as
 
 ### The Day-one Fee Architecture
 
-ERC-4626 pools can generate yield fee revenue from the first block when yield-bearing deposits exist — not dependent on routing, aggregator integration, or TVL growth. Architectural. Every dollar of yield-bearing tokens in any pool generates protocol revenue automatically. **Protocol-captured** fees (yield skim + **protocol share** of swap fees on other gauged pools) are taken from block 0 and flow into der Bodensee Pool as one-sided stablecoin inflows from its initialization, waiting on the fee-routing hook before it; **swap fees on trades inside der Bodensee** stay **in pool** for der Bodensee LPs in full.
+ERC-4626 pools can generate yield fee revenue from the first block when yield-bearing deposits exist — not dependent on routing, aggregator integration, or TVL growth. Architectural. Every dollar of yield-bearing tokens a pool registers with a rate provider, paying yield fees, generates protocol revenue automatically; one it registers with none, as a plain token, pays no skim (§ix). **Protocol-captured** fees (yield skim + **protocol share** of swap fees on other gauged pools) are taken from block 0 and flow into der Bodensee Pool as one-sided stablecoin inflows from its initialization, waiting on the fee-routing hook before it; **swap fees on trades inside der Bodensee** stay **in pool** for der Bodensee LPs in full.
 
 ## x-a. der Bodensee Pool
 
@@ -183,7 +183,7 @@ der Bodensee Pool is the protocol's fee sink and AuMM trading venue — a **thre
 | Weights | **40% AuMM / 30% sUSDS / 30% svZCHF** (fixed, no time-decay) |
 | Swap fee | **0.75%**, fully retained **in pool** for der Bodensee LPs |
 | ERC-4626 yield share | **60% of pool TVL** (sUSDS + svZCHF) earns native vault yield |
-| Emission eligibility | **None** — AuMM cannot sit in an emission-eligible pool (no self-referential tokens) |
+| Emission eligibility | **None** — AuMM cannot sit in an emission-eligible pool, nor can der Bodensee's BPT or an ERC-4626 whose asset is either (no self-referential tokens) |
 
 There is no governance-voted multiple, no TVL measurement window, no stabilization inventory, no buyback, and no burn. Whoever initializes der Bodensee sets its founding ratio, and arbitrage corrects it; from then on the ratio of AuMM to stablecoins in the pool **is** the price, and weighted-pool math handles it organically.
 
@@ -199,7 +199,7 @@ Bootstrap AuMM accrues per block and is delivered **one-sided** into der Bodense
 
 ### How stablecoins enter the pool (continuous protocol revenue)
 
-**100%** of the **protocol share** of swap fees on all non–der Bodensee gauged pools (**100%** of what **`protocolSwapFeePercentage`** assigns — **99.9999%** of charged swap fee volume) plus **100%** of the ERC-4626 yield fee (10% skim on yield-bearing tokens in **non–der Bodensee gauged pools**) enter der Bodensee as **one-sided stablecoin deposits** (routed as svZCHF per Constitution §xxix), deepening the reserve side with every route once der Bodensee is initialized and waiting on the fee-routing hook before it. **LP residuals** on those swap fees remain with originating-pool LPs. Governance proposal deposits and Incendiary Boost deposits use the same one-sided path and revert until der Bodensee is initialized.
+**100%** of the **protocol share** of swap fees on all non–der Bodensee gauged pools (**100%** of what **`protocolSwapFeePercentage`** assigns — **99.9999%** of charged swap fee volume) plus **100%** of the ERC-4626 yield fee (10% skim on yield-bearing tokens in **non–der Bodensee gauged pools**) enter der Bodensee as **one-sided stablecoin deposits** (routed as the pool's rail, svZCHF where the pool holds it, otherwise sUSDS where the pool holds it, per Constitution §xxix), deepening the reserve side in bounded deliveries once der Bodensee is initialized and waiting on the fee-routing hook before it. **LP residuals** on those swap fees remain with originating-pool LPs. Governance proposal deposits and Incendiary Boost deposits also enter der Bodensee one-sided, in svZCHF or sUSDS, proposal deposits whole and Incendiary deposits in bounded releases; before der Bodensee is initialized, proposal deposits are escrowed, anyone may flush them into der Bodensee once it is initialized, and Incendiary deposits revert.
 
 ### Value capture (no buyback, no burn, no market purchases)
 
@@ -218,7 +218,7 @@ The consequence runs through four steps:
 
 This is why no buyback / burn / market-purchase logic exists anywhere in the protocol. The pool math is the value-capture mechanism.
 
-**One clarification on the protocol fee structure:** the "10% ERC-4626 yield fee" referenced in [Constitution §xxix](10_constitution.md) applies to ERC-4626 tokens held inside **other gauged pools** (the 28 Miliarium pools and any non-Miliarium gauged pool), **not** to der Bodensee's own ERC-4626 holdings. Skimming yield from Bodensee and depositing it back into Bodensee would be a no-op that burns gas. The skim mechanism extracts 10% of yield from every other gauged pool's ERC-4626 component, swaps it to svZCHF via the Aequilibrium routing layer, and one-sided-deposits into Bodensee — adding to the stablecoin depth that already compounds in-place.
+**One clarification on the protocol fee structure:** the "10% ERC-4626 yield fee" referenced in [Constitution §xxix](10_constitution.md) applies to ERC-4626 tokens held inside **other gauged pools** (the 28 Miliarium pools and any non-Miliarium gauged pool), **not** to der Bodensee's own ERC-4626 holdings. Skimming yield from Bodensee and depositing it back into Bodensee would be a no-op that burns gas. The skim mechanism extracts 10% of yield from every ERC-4626 component another gauged pool registers with a rate provider, swaps it to the pool's rail, svZCHF or sUSDS, via the Aequilibrium routing layer (a pool holding neither reaching Bodensee through its admitted recovery path, in the rail the recovery's caller names), and one-sided-deposits into Bodensee — adding to the stablecoin depth that already compounds in-place.
 
 ### CCC alignment
 
@@ -226,7 +226,7 @@ der Bodensee Pool is a CCC reserve in the spirit of Dr. Luzius Meisser's thesis 
 
 ### The Self-Reinforcing Loop
 
-**60%** of der Bodensee Pool TVL sits in ERC-4626 yield-bearing vaults (sUSDS + svZCHF). That yield compounds **in-place** via Rate Providers (not via the protocol's 10% skim, which applies to **other** gauged pools only — see "How yield accrues to AuMM without leaving the pool" above). Separately, **10%** of ERC-4626 yield from **non-Bodensee** gauged pools is skimmed and deposited one-sided into Bodensee as svZCHF. Bootstrap AuMM accrues for der Bodensee during **Months 1–10** and reaches it one-sided in bounded flushes; **after** Month 10 nothing more accrues, but stablecoin depth continues to grow from fee routing, skim inflows, and in-place vault compounding. Higher protocol TVL means more yield-fee revenue from Miliarium and other gauged pools, more stablecoin depth, and — when that depth grows relative to the AuMM side — a higher implied AuMM↔stablecoin exchange rate from pool math.
+**60%** of der Bodensee Pool TVL sits in ERC-4626 yield-bearing vaults (sUSDS + svZCHF). That yield compounds **in-place** via Rate Providers (not via the protocol's 10% skim, which applies to **other** pools only, gauged or not, never to der Bodensee — see "How yield accrues to AuMM without leaving the pool" above). Separately, **10%** of the yield of the ERC-4626 legs **non-Bodensee** gauged pools register with a rate provider is skimmed and deposited one-sided into Bodensee as svZCHF or sUSDS, its pool's rail, or for a pool holding neither the rail its admitted recovery path delivers. Bootstrap AuMM accrues for der Bodensee during **Months 1–10** and reaches it one-sided in bounded flushes; **after** Month 10 nothing more accrues, but stablecoin depth continues to grow from fee routing, skim inflows, and in-place vault compounding. Higher protocol TVL means more yield-fee revenue from Miliarium and other gauged pools, more stablecoin depth, and — when that depth grows relative to the AuMM side — a higher implied AuMM↔stablecoin exchange rate from pool math.
 
 ### Reserve Depth Growth
 

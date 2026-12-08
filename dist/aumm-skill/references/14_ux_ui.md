@@ -1,4 +1,4 @@
-<!-- GENERATED FROM aumm-site@c7b2e0944da7c0bc04889371b97df66cb01fc429 14_ux_ui.md — DO NOT EDIT -->
+<!-- GENERATED FROM aumm-site@a09d51f6d72448fdb229b887f23c0f877ee32c86 14_ux_ui.md — DO NOT EDIT -->
 # UX / UI — Frontend Requirements
 
 *Dashboard and interface elements for aumm.fi. This is a planning document — no code yet.*
@@ -89,7 +89,7 @@ The MVP/post-MVP distinction is a planning tool — all of the sections below de
 
 - [ ] **Active proposals** — gauge challenges, fee changes, composition challenges; status, quorum progress, time remaining, vote tally
 - [ ] **Proposal history** — past votes with outcomes, turnout, deposit amounts
-- [ ] **Quorum tracker** — current total qualified voting power, 20% threshold line
+- [ ] **Quorum tracker** — current total qualified voting power, 20% threshold line, and for every type but the three de-escalations the retention line at two-thirds of the largest total at the 36 blocks one to 36 steps of 93,600 blocks before the snapshot
 - [ ] **Deposit log** — all governance svZCHF/sUSDS deposits into der Bodensee Pool (linked to proposal)
 
 ---
@@ -97,7 +97,7 @@ The MVP/post-MVP distinction is a planning tool — all of the sections below de
 ## l-a. Vault-Class Registry
 
 - [ ] **Proposed classes queue** — open proposals to admit a new ERC-4626 vault class to the registry; per proposal: proposer, the vault token admitted by its own address, bond amount, time remaining in veto window, vetoes accumulated vs threshold.
-- [ ] **Veto countdown** — per-proposal time-remaining indicator with auto-finalize block; AuMT-holder veto interface (cast / withdraw veto) gated on qualification.
+- [ ] **Veto countdown** — per-proposal time-remaining indicator with auto-finalize block; AuMT-holder veto interface (cast veto, final once cast, with no withdrawal) gated on qualification, a cast listing the pools in which the holder's staked AuMT confers weight.
 - [ ] **Admitted classes list** — full registry: genesis classes hard-coded at construction plus post-genesis admissions; per entry: the vault token's own address, admission block, originating proposal (if post-genesis), revocation status. See [Bootstrap (§xxiv-a)](08_bootstrap.md) for the registry mechanism.
 
 ---
@@ -113,7 +113,7 @@ The MVP/post-MVP distinction is a planning tool — all of the sections below de
 
 ## lii. Incendiary Boost
 
-- [ ] **Active boosts** — which pools have active Incendiary Boost, epoch remaining, emission rate, deposit amount
+- [ ] **Active boosts** — which pools have active Incendiary Boost, epochs remaining, emission rate, deposit amount
 - [ ] **Boost history** — past Incendiary Boost activations, svZCHF/sUSDS deposited, emission delivered, pool performance during boost
 - [ ] **Priority skim impact** — how much of the current block emission is allocated to Incendiary claims vs CCB remainder
 

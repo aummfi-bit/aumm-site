@@ -1,4 +1,4 @@
-<!-- GENERATED FROM aumm-site@c7b2e0944da7c0bc04889371b97df66cb01fc429 02_mental_model.md — DO NOT EDIT -->
+<!-- GENERATED FROM aumm-site@a09d51f6d72448fdb229b887f23c0f877ee32c86 02_mental_model.md — DO NOT EDIT -->
 # Aureum Protocol
 
 > **AuMM** is earned by **liquidity**: capital in productive pools, not hashrate or proof-of-work.  
@@ -36,7 +36,7 @@ The architecture deserves a second run under a clean economic model. Project Aur
 - **Mining is LP.** Productive capital in, tokens out. No rewards for staking AuMM. No bribe markets.
 - **Anti-capture by design.** Governance power derives exclusively from staked LP positions with a 6-month on-ramp.
 - **Ethereum only.** Single chain. Maximum composability and aggregator coverage.
-- **Immutable.** No multisig, no admin keys, no upgradeability, no pause. No emission voting; governance exists only for non-emission actions.
+- **Immutable.** No multisig or admin keys beyond the one-time emergency window, no upgradeability, and no pause held by a key beyond that window ([Constitution §xxix](10_constitution.md)). No emission voting; governance exists only for non-emission actions.
 - **Continuous Capital Corporation.** Fully autonomous, rule-based — no discretionary treasury, no manual intervention. Capital allocation (CCB) and reserve management (der Bodensee Pool) are algorithmic and on-chain. Aligned with Dr. Luzius Meisser's CCC thesis and Frankencoin's implementation.
 
 ## ii-a. The Roman Infrastructure
@@ -61,7 +61,7 @@ The 28 Miliarium pools are structured as a **miniature economy**, not a random c
 
 **The 28 are a blueprint, not the full economy.** The Miliarium pools anchor the CCB engine and guarantee structural fee generation across asset classes from genesis, but they don’t exhaust every token or market. Pool creation is permissionless, a pool created with the anti-spam fee approved to the gauge registry is gauged in its creation call, any other pool's gauge activation is permissionless once eligibility criteria are met ([Bootstrap §xxi](08_bootstrap.md)), and emissions flow to any gauged pool per standard CCB rules. Missing a stablecoin, tokenized RWA, or crypto token? The path is a new pool, gauged at creation or by permissionless activation — not a redesign. New pools route through the constellation’s connectors (ixEdelweiss, ixLibertas, ixCambio), generate yield from ERC-4626 vaults, and bootstrap via Incendiary Boost — the same user-funded cold-start mechanism available to every gauged pool.
 
-**Vault-Class Registry — the single discretionary surface.** Gauge activation, pool creation, and emission allocation are permissionless or mechanical; none rely on a vote. Class admission is the one exception: which ERC-4626 vault classes count toward the Quality Gate (the 52% wrapped-yield numerator that governs whether a pool's composition qualifies for full CCB scoring). The Vault-Class Registry runs a Frankencoin-style proposal + veto loop — anyone may propose a new class, holders of staked AuMT veto within a fixed window, and unvetoed proposals auto-finalize without a positive vote. Admission is by the vault token's own address, and a vault behind a proxy keeps it across upgrades. The genesis class set is hard-coded at construction. This is the only place governance exercises substantive class-admission discretion — see [Constitution (§xxix)](10_constitution.md).
+**Vault-Class Registry — the single discretionary surface.** Gauge activation, pool creation, and emission allocation are permissionless or mechanical; none rely on a vote. Class admission is the one exception: which ERC-4626 vault classes count toward the Quality Gate (the 52% wrapped-yield numerator that governs whether a pool's composition qualifies for full CCB scoring). The Vault-Class Registry runs a Frankencoin-style proposal + veto loop — anyone may propose a new class, holders of staked AuMT veto within a fixed window, and unvetoed proposals auto-finalize without a positive vote unless the total qualified voting power read zero at any block of their window. Admission is by the vault token's own address, and a vault behind a proxy keeps it across upgrades. The genesis class set is hard-coded at construction. This is the only place governance exercises substantive class-admission discretion — see [Constitution (§xxix)](10_constitution.md).
 
 ## iii. How Aureum Works — Three Layers
 
@@ -71,7 +71,7 @@ Which pools should receive emissions right now? Base weight = 60-day EMA of on-c
 
 ### 2. Bootstrapping (Starting New Pools)
 
-New pools have no EMA history, so they need a path to earn emissions. **Incendiary Boost** is the cold-start mechanism — anyone deposits svZCHF/sUSDS one-sided into der Bodensee Pool, and the target pool receives a supplementary AuMM stream starting next epoch. Placement is first-come, first-served against a shared per-epoch cap, so a larger deposit streams across more consecutive epochs rather than more heavily in one, and boosts stack. Once the entitlement is exhausted, emissions depend purely on real TVL via the CCB. The sequence: conviction (Incendiary) → long-term reality (EMA).
+New pools have no EMA history, so they need a path to earn emissions. **Incendiary Boost** is the cold-start mechanism — anyone pays a svZCHF/sUSDS deposit, escrowed at purchase and released one-sided into der Bodensee Pool in bounded releases, and the target pool receives a supplementary AuMM stream starting next epoch. Placement is first-come, first-served against a shared per-epoch cap, so a larger deposit streams across more consecutive epochs, up to a 26-epoch horizon, rather than more heavily in one, and boosts stack. Once the entitlement is exhausted, emissions depend purely on real TVL via the CCB. The sequence: conviction (Incendiary) → long-term reality (EMA).
 
 ### 3. Discipline (Keeping the System Clean)
 
@@ -151,7 +151,7 @@ Same circuit from the protocol's view; three participant positions, three levera
 - full **0.75%** in-pool swap fee on every trade, including every recruitment buy;
 - in-place ERC-4626 yield on the **60%** stablecoin side via Rate Providers;
 - exposure to the implied AuMM↔stablecoin exchange rate on your **40%** AuMM leg as fee inflows change balances;
-- a pro-rata share of every bootstrap flush and fee donation into der Bodensee, as the founding BPT also has.
+- a pro-rata share of every bootstrap flush, fee donation and release of an Incendiary deposit into der Bodensee, as the founding BPT also has.
 
 Cost: impermanent loss on the AuMM leg — if AuMM’s implied spot moves up sharply, the pool nets you selling AuMM vs. simply holding. Deep-conviction only: long AuMM, wear the rebalancing cost, collect the toll on everyone else's recruitment.
 

@@ -1,4 +1,4 @@
-<!-- GENERATED FROM aumm-site@c7b2e0944da7c0bc04889371b97df66cb01fc429 15_overview.md — DO NOT EDIT -->
+<!-- GENERATED FROM aumm-site@a09d51f6d72448fdb229b887f23c0f877ee32c86 15_overview.md — DO NOT EDIT -->
 # Overview
 
 ## Capital Allocation Under Immutable Laws
@@ -96,8 +96,8 @@ Two tracks, depending on what you need:
 - Constitutional capital market (AMM substrate, not the product)
 - Fair launch
 - Immutable from block 0
-- No multisig
-- No admin keys
+- No multisig beyond the one-time emergency window ([Constitution §xxix](10_constitution.md))
+- No admin keys beyond that window
 - No voting over emissions
 - Oracle-free core operation
 
@@ -121,7 +121,7 @@ No signer, council, or progressive decentralization phase. No wallet receives Au
 - Gauge challenge and composition challenge votes are active.
 - Fee proposals are active within immutable bounds.
 - All proposals must reference verifiable on-chain data only.
-- **Vault-Class Registry** — single discretionary governance surface. ERC-4626 vault classes enter via Frankencoin-inspired proposal-and-veto: any address proposes with a non-refundable bond, qualified AuMT may veto within a bounded window, absent a successful veto the class auto-finalizes in a single transaction. Admitted classes' weights count toward the 52% Quality Gate numerator (§ix). Genesis classes hard-coded at deploy; revocation is governance-only. See [Bootstrap §xxiv-a](08_bootstrap.md).
+- **Vault-Class Registry** — governance's one discretionary surface over which ERC-4626 classes the Quality Gate counts. ERC-4626 vault classes enter via Frankencoin-inspired proposal-and-veto: any address proposes with a non-refundable bond, qualified AuMT may veto within a bounded window, absent a successful veto the class auto-finalizes in a single transaction unless the total qualified voting power read zero at any block of the window. Admitted classes' weights count toward the 52% Quality Gate numerator (§ix). Genesis classes hard-coded at deploy; revocation is governance-only. See [Bootstrap §xxiv-a](08_bootstrap.md).
 
 ## Founding Team
 
