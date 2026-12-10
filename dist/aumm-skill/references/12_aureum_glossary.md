@@ -1,4 +1,4 @@
-<!-- GENERATED FROM aumm-site@a09d51f6d72448fdb229b887f23c0f877ee32c86 12_aureum_glossary.md — DO NOT EDIT -->
+<!-- GENERATED FROM aumm-site@aaff2876a5bbeb65860a09cc1bed32d108395dd9 12_aureum_glossary.md — DO NOT EDIT -->
 # Aureum Protocol - Glossary
 
 ## Voice / Lexicon

@@ -1,4 +1,4 @@
-<!-- GENERATED FROM aumm-site@a09d51f6d72448fdb229b887f23c0f877ee32c86 15_overview.md — DO NOT EDIT -->
+<!-- GENERATED FROM aumm-site@aaff2876a5bbeb65860a09cc1bed32d108395dd9 15_overview.md — DO NOT EDIT -->
 # Overview
 
 ## Capital Allocation Under Immutable Laws

@@ -1,4 +1,4 @@
-<!-- GENERATED FROM aumm-site@a09d51f6d72448fdb229b887f23c0f877ee32c86 10_constitution.md — DO NOT EDIT -->
+<!-- GENERATED FROM aumm-site@aaff2876a5bbeb65860a09cc1bed32d108395dd9 10_constitution.md — DO NOT EDIT -->
 # Constitution
 
 *The immutable operating law of Aureum.*
@@ -30,7 +30,7 @@ Aureum is immutable and non-custodial from block 0:
 - no voting over emissions
 - no off-chain dependencies for core operation
 
-All core contracts immutable from block 0. Governance exists for non-emission actions only.
+All core contracts immutable from block 0. Governance exists for non-emission actions only. The single time-boxed exception, the Stage B multisig’s emergency role, is defined and bounded in §xxix.
 
 ### Governance Scope (Non-Emission Only)
 
@@ -153,8 +153,8 @@ Immutable from block 0, cannot be changed by any means.
 - `TWAP_WINDOW_BLOCKS = 720` (2.4 hours at 12-second blocks — intra-day TWAP used to sample TVL at each daily EMA update, prevents block-timing manipulation)
 - Sampling cadence: once per `BLOCKS_PER_DAY`; each sample is the 720-block TWAP ending at the sample boundary. See [F-4](11_formulas.md).
 - Rise cap: each EMA update folds the window's TVL at no more than `EMA_RISE_CAP_MULTIPLE = 10` times the greater of the EMA and `EMA_RISE_CAP_FLOOR = 10,000 svZCHF`; the first window counts at most 100,000 svZCHF. See [F-4](11_formulas.md).
-- EMA gates: an EMA passes its maturity gate once `EMA_MATURITY_BLOCKS = 60 × BLOCKS_PER_DAY = 432,000` blocks have passed since its first sample (a vote's 60 days count as F-9 states) and its sample gate once it has taken at least `MIN_SAMPLES = 60` samples (a vote's samples, for a pool holding no Miliarium slot, count on its gauged EMAs, as F-9 states), and fails its staleness gate once more than `EMA_STALENESS_BLOCKS = BLOCKS_PER_EPOCH = 100,800` blocks have passed since the end of its latest sampled window. See [F-4](11_formulas.md) and [F-9](11_formulas.md).
-- TVL valuation (OQ-22): TVL is denominated in ZCHF — svZCHF counts at its rate-scaled balance, its ZCHF value — and each leg, read through the rate provider the TVL oracle records for its token, is valued by its underlying's weighted balance ratio against svZCHF across the constellation's venues on the TWAP window, directly or through one hop token, with no external price feed; a venue or pool whose pool data cannot be read is one whose `getPoolData` read does not succeed within `PROBE_GAS_STIPEND = 150,000` gas. See [F-4](11_formulas.md).
+- EMA gates: an EMA passes its maturity gate once `EMA_MATURITY_BLOCKS = 60 × BLOCKS_PER_DAY = 432,000` blocks have passed since its first sample (a vote's 60 days count as F-9 states) and its sample gate once it has taken at least `MIN_SAMPLES = 60` samples (a vote's and a score's samples, for a pool holding no Miliarium slot, count on its gauged EMAs, as F-9 and F-5 state), and fails its staleness gate once more than `EMA_STALENESS_BLOCKS = BLOCKS_PER_EPOCH = 100,800` blocks have passed since the end of its latest sampled window. See [F-4](11_formulas.md) and [F-9](11_formulas.md).
+- TVL valuation (OQ-22): TVL is denominated in ZCHF — svZCHF counts at its rate-scaled balance, its ZCHF value — and each leg, read through the rate provider the TVL oracle records for its token, is valued by its underlying's weighted balance ratio against svZCHF across the constellation's venues on the TWAP window, directly or through one hop token, with no external price feed; a venue whose pool data cannot be read is one whose `getPoolData` read does not succeed within `PROBE_GAS_STIPEND = 150,000` gas. See [F-4](11_formulas.md).
 
 ### Fee routing
 
