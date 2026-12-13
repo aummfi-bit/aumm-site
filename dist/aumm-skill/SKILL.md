@@ -124,11 +124,11 @@ Keep Aureum’s independence and Bodensee→AuMM value capture accurate — do n
 
 ### 13. Aequilibrium ≠ live Balancer V3 Vault
 
-Aureum is **not** an application sitting on the live Balancer V3 Vault. Aequilibrium deploys its **own Vault instance** whose core contracts (`Vault.sol`, `VaultAdmin.sol`, `VaultExtension.sol`) are **byte-identical** to Balancer V3’s verified code.
+Aureum is **not** an application sitting on the live Balancer V3 Vault. Aequilibrium deploys its **own Vault instance** whose core contracts (`Vault.sol`, `VaultAdmin.sol`, `VaultExtension.sol`) are **source-identical** to Balancer V3 at a pinned commit.
 
 Frame the relationship as:
 
-1. **Same proven AMM substrate** — multi-asset weighted pools, native ERC-4626, hooks framework (audit inheritance from that identity).
+1. **Same proven AMM substrate** — multi-asset weighted pools, native ERC-4626, hooks framework.
 2. **Completely independent** economic and governance system — token, fee routing, emission engine, gauges, authorizer, Bodensee reserve are Aureum’s.
 3. Runs **in parallel**, not on top of the existing Balancer protocol.
 
