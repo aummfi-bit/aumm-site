@@ -1,11 +1,11 @@
-<!-- GENERATED FROM aumm-site@aaff2876a5bbeb65860a09cc1bed32d108395dd9 13_appendices.md — DO NOT EDIT -->
+<!-- GENERATED FROM aumm-site@2b2ee84e3d91ae693c15b1586f43c90afc3135c6 13_appendices.md — DO NOT EDIT -->
 # Appendices
 
 ## xxxvi. AMM Architecture: Aequilibrium
 
 ### Provenance: Balancer V3
 
-Aequilibrium is **not** an application sitting on the live Balancer V3 Vault. It is a **separate protocol** that deploys its **own Vault instance** whose core contracts (`Vault.sol`, `VaultAdmin.sol`, `VaultExtension.sol`) are **source-identical** to Balancer V3’s verified code at a pinned commit, compiled under Aureum’s own settings so the Vault fits the EIP-170 size limit; the deployed bytecode is therefore not yet byte-identical to Balancer’s, and bytecode parity is the target, riding with the pre-mainnet pin bump. Audit inheritance and pool math come from the source identity; everything else (token, fee routing, emission engine, gauges, authorizer, Bodensee reserve) is Aureum’s own layer.
+Aequilibrium is **not** an application sitting on the live Balancer V3 Vault. It is a **separate protocol** that deploys its **own Vault instance** whose core contracts (`Vault.sol`, `VaultAdmin.sol`, `VaultExtension.sol`) are **source-identical** to Balancer V3’s public repository at a pinned commit, compiled under Aureum’s own settings so the Vault fits the EIP-170 size limit, while Balancer’s live Vault carries later changes; the deployed bytecode is therefore not yet byte-identical to Balancer’s, and bytecode parity is the target, riding with the pre-mainnet pin bump. Balancer V3’s pre-launch audits (Certora, Trail of Bits) reviewed earlier commits, not the pinned one. Pool math comes from the source identity; everything else (token, fee routing, emission engine, gauges, authorizer, Bodensee reserve) is Aureum’s own layer.
 
 So the relationship is:
 
@@ -13,17 +13,17 @@ So the relationship is:
 - **Completely independent** economic and governance system.
 - Runs **in parallel**, not on top of the existing Balancer protocol.
 
-The table below shows what was inherited (source-identical code, own deployment) and what was built new.
+The table below shows what was inherited (for the Vault and the weighted pools, source-identical code under Aureum’s own deployment) and what was built new.
 
 | Component | Origin | Modifications |
 |-----------|--------|--------------|
-| Vault | Own instance; core contracts source-identical to Balancer V3 (Certora verified) | None to source; compiled with Aureum’s own settings for EIP-170 fit, bytecode parity pending the pre-mainnet pin bump; separate deployment |
-| Weighted pools | Balancer V3 (Certora verified) | None |
-| Stable pools | Balancer V3 (Certora verified) | None |
-| Hooks (StableSurge etc.) | Balancer V3 (Certora verified) | None |
-| ERC-4626 rate providers | Balancer V3 (Certora verified) | None |
+| Vault | Own instance; core contracts source-identical to Balancer V3 at a pinned commit (Certora reviewed an earlier one) | None to source; compiled with Aureum’s own settings for EIP-170 fit, bytecode parity pending the pre-mainnet pin bump; separate deployment |
+| Weighted pools | Balancer V3 at the same commit (Certora reviewed an earlier one) | None |
+| Stable pools | Balancer V3; not deployed by Aureum | None |
+| Hooks (StableSurge etc.) | Balancer V3; the framework is part of the Vault, Balancer’s own hooks are not deployed by Aureum | None |
+| ERC-4626 rate providers | Existing mainnet contracts the genesis pools use; not deployed by Aureum | None |
 | Aureum rate providers (`ERC4626RateProvider`, `CompositeRateProvider`, `AdmittedVaultRateProvider`) | **New** | ERC-4626 rate providers Aureum deploys, for genesis tokens with no usable one and, by the TVL oracle, for every vault class mapped after genesis |
-| Smart Order Router | Balancer V3 | None |
+| Smart Order Router | Balancer V3; not deployed by Aureum | None |
 | Gauge system | **Rewritten** | New emission logic, eligibility criteria, anti-gaming |
 | Token contract | **New** | BTC-style emission schedule, immutable supply cap |
 | Fee distributor | **New** | **100%** of the **protocol share** of swap fees on non–der Bodensee pools (**99.9999%** of charged fee; Vault **`protocolSwapFeePercentage`**) to Bodensee + **100%** yield skim to Bodensee; der Bodensee Pool **0.75%** swap fee **in pool** in full |
@@ -31,9 +31,9 @@ The table below shows what was inherited (source-identical code, own deployment)
 
 ### What's Unchanged (Critical)
 
-Pool contracts, vault core (`Vault.sol`, `VaultAdmin.sol`, `VaultExtension.sol`), SOR, hooks, and Balancer's rate providers are **source-identical** to the Certora-verified Balancer V3 code (bytecode parity pending, see the table above) — deployed as Aureum’s **own** Vault instance, not shared with live Balancer. The audit and formal verification apply directly to that substrate. Only the tokenomics layer, the rate providers Aureum deploys included, requires independent audit.
+The weighted pool contract and the vault core (`Vault.sol`, `VaultAdmin.sol`, `VaultExtension.sol`) are **source-identical** to Balancer V3 at a pinned commit (bytecode parity pending, see the table above) — deployed as Aureum’s **own** Vault instance, not shared with live Balancer. Balancer V3’s pre-launch audits and Certora’s formal verification covered earlier commits, not the pinned one. The tokenomics layer, the rate providers Aureum deploys included, requires independent audit.
 
-The LP trust proposition: *"The AMM you're depositing into is the same formally verified code. The token you're earning is different. The Vault is Aureum’s — not Balancer’s live Vault."*
+The LP trust proposition: *"The AMM you're depositing into is Balancer V3's open-source code, unmodified. The token you're earning is different. The Vault is Aureum’s — not Balancer’s live Vault."*
 
 ### What's New (Requires Audit)
 
@@ -52,7 +52,7 @@ The LP trust proposition: *"The AMM you're depositing into is the same formally 
 - Fee router (non–der Bodensee pools: **100%** of the **protocol share** of swap fees to Bodensee as one-sided stablecoin (sUSDS/svZCHF); **0.0001%** LP residual stays with originating-pool LPs; yield skim: **100%** Bodensee one-sided stablecoin; der Bodensee Pool: **0.75%** swap fee, **100%** in-pool to der Bodensee LPs)
 - Governance voting (AuMT for protocol governance — with phased fourth root→cube root dampening)
 
-Estimated audit scope: new Solidity implementing the CCB emission engine (60-day EMA), CCB multiplier logic, Incendiary Boost deposit and priority skim, efficiency tournament logic, governance deposit routing to Bodensee, der Bodensee Pool fixed-weight three-token configuration, Miliarium Aureum pool registry, and token supply tracking. The bulk of the protocol inherits Balancer V3's existing Certora audit coverage.
+Estimated audit scope: new Solidity implementing the CCB emission engine (60-day EMA), CCB multiplier logic, Incendiary Boost deposit and priority skim, efficiency tournament logic, governance deposit routing to Bodensee, der Bodensee Pool fixed-weight three-token configuration, Miliarium Aureum pool registry, and token supply tracking. The AMM substrate is Balancer V3's code, whose pre-launch audits reviewed earlier commits, not the pinned one.
 
 ---
 
@@ -101,7 +101,7 @@ Aureum launches with three things no previous fair launch had:
 2. **Native yield** (ERC-4626) providing LP returns independent of token emissions
 3. **Pre-built routing topology** (Miliarium Aureum) with $898M daily volume from constituent tokens already trading on-chain
 
-The fair launch model failed on commodity AMMs. It has never been tried on formally verified, multi-asset, yield-bearing routing infrastructure with BTC-scarcity tokenomics and contract-enforced anti-gaming.
+The fair launch model failed on commodity AMMs. It has never been tried on multi-asset, yield-bearing routing infrastructure with BTC-scarcity tokenomics and contract-enforced anti-gaming.
 
 That experiment hasn't failed. It hasn't happened.
 
@@ -137,7 +137,7 @@ The mechanisms compared below — multi-asset pools, ERC-4626 yield, fair launch
 | Multi-asset pools | Yes | No | No | No | Yes |
 | ERC-4626 native | Yes | No | No | No | Yes |
 | Hooks | Yes | Yes | No | No | Yes |
-| Formal verification | Yes | No | No | No | Yes (inherited) |
+| Formal verification | Yes | No | No | No | Balancer V3’s, at an earlier commit |
 | Fair launch | No | No | No | No | Yes |
 | BTC tokenomics | No | No | No | No | Yes |
 | No team allocation | No | No | No | No | Yes |
@@ -159,7 +159,7 @@ The model works — and is architecturally opposite to Aureum on every dimension
 | Dimension | Proprietary AMM | Aureum |
 |-----------|----------------|--------|
 | Liquidity source | Team-supplied, closed | Public, permissionless LP |
-| Pricing logic | Private algorithms, off-chain oracles | On-chain weighted pool math, formally verified |
+| Pricing logic | Private algorithms, off-chain oracles | On-chain weighted pool math |
 | Transparency | Opaque — users cannot assess fairness or execution quality | Fully transparent — pool weights, fees, and rules are on-chain |
 | Governance | None — one team controls all parameters | AuMT-weighted — LPs govern protocol decisions |
 | Token distribution | Insider-heavy — typically 90%+ to foundation, team, ecosystem with vesting | Zero pre-mine — no treasury; **LP tranche** to LPs from block 0; **Months 1–10** piecewise-decaying bootstrap AuMM accrued for der Bodensee Pool and delivered one-sided in bounded flushes once it is initialized. **Protocol-captured** revenue (**protocol share** of swap fees on other pools + yield skim) flows to der Bodensee Pool (protocol fee sink) as one-sided stablecoin (sUSDS/svZCHF) inflows from its initialization; **der Bodensee** swap fees (**0.75%** at genesis) stay **in pool**. |
